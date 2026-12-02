@@ -92,6 +92,31 @@ footer .cam{flex:1}
 #cChg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:#ffd54a;color:#000;display:none;font-size:18px}
 #warn.upd{background:#c9efd6;color:#0d4b24;font-weight:700}
 #cnt{cursor:pointer;text-decoration:underline dotted}
+
+#run{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#run.on{display:flex}
+#rTop{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--pri);color:#fff}
+#rTop button{background:#fff;color:var(--pri);padding:8px 12px}
+#rProg{flex:1;text-align:center;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}
+#rProg b{font-size:17px}
+#rBody{flex:1;overflow:auto;padding:12px;text-align:center;display:flex;flex-direction:column;gap:6px}
+#rBlock{font-size:24px;font-weight:800}
+#rBlock .nr{font-size:22px}
+#rLeft{color:var(--mut);font-size:16px}
+#rNr{font-size:110px;line-height:1.05;font-weight:800;color:var(--pri);margin-top:4px;word-break:break-all}
+#rCnt{font-size:22px;font-weight:700;min-height:28px}
+#rNext{color:var(--mut);font-size:18px;min-height:24px}
+#rChips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+#rChips button{background:#fff;color:var(--ink);border:2px solid var(--line);padding:8px 12px;border-radius:12px;font-size:17px;min-width:48px}
+#rChips button.d{background:#d6efdf;color:#1b6b3b;border-color:#bfe3cc;text-decoration:line-through}
+#rChips button.c{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri) inset}
+#rBtns{display:flex;gap:10px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+#rBtns .col{display:flex;flex-direction:column;gap:10px;flex:1}
+#rBtns .col button{flex:1;font-size:18px}
+#rDone{flex:2;background:var(--ok);font-size:34px;min-height:150px}
+#rDone:active{background:#14693a}
+#rAll{display:none;text-align:center;padding:30px 12px}
+#rAll h1{font-size:34px;margin:0 0 6px;color:var(--ok)}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#14282af0;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;display:none;max-width:90%;text-align:center}
 </style>
 </head>
@@ -105,6 +130,7 @@ footer .cam{flex:1}
 <main id="main"></main>
 <footer>
   <button class="cam big" id="bCam">Kamera</button>
+  <button class="cam big" id="bRun" style="background:var(--ok)">Austragen</button>
   <button class="sec big" id="bAdd" aria-label="Manuell hinzufügen">+</button>
 </footer>
 
@@ -127,6 +153,29 @@ footer .cam{flex:1}
   </div>
 </div>
 
+<div id="run">
+  <div id="rTop"><button id="rClose">Liste</button><div id="rProg"></div><button id="rStreets">Straßen</button></div>
+  <div id="rBody">
+    <div id="rBlock"></div>
+    <div id="rLeft"></div>
+    <div id="rNr"></div>
+    <div id="rCnt"></div>
+    <div id="rNext"></div>
+    <div id="rChips"></div>
+    <div id="rAll"><h1>Alles ausgetragen ✓</h1><p>Schön gemacht. Tippe auf Tour beenden für die Statistik.</p><button class="big" id="rStop">Tour beenden</button></div>
+  </div>
+  <div id="rBtns">
+    <div class="col"><button class="sec" id="rLater">Später</button><button class="sec" id="rUndo">↶ Rückgängig</button></div>
+    <button id="rDone">Erledigt</button>
+  </div>
+</div>
+
+<div class="sheet" id="shStreets"><div class="box">
+  <h2>Straße wählen</h2>
+  <div id="stList"></div>
+  <div class="btns"><button class="sec" id="stClose">Schließen</button></div>
+</div></div>
+
 <div class="sheet" id="shReview"><div class="box">
   <h2 id="rvTitle">Adresse prüfen</h2>
   <div class="f"><label>Straße</label><input id="rvStreet" autocapitalize="words" autocomplete="off"></div>
@@ -134,6 +183,7 @@ footer .cam{flex:1}
     <div class="f"><label>Hausnummer</label><input id="rvNr" autocomplete="off"></div>
     <div class="f"><label>Anzahl Briefe</label><input id="rvCount" inputmode="numeric" value="1" autocomplete="off"></div>
   </div>
+  <div id="rvHint" style="display:none;margin:0 0 8px"><button class="sec" id="rvHintBt" style="width:100%"></button></div>
   <div class="btns"><button class="sec" id="rvNo">Verwerfen</button><button id="rvYes">Übernehmen</button></div>
   <div class="btns" id="rvDelRow" style="display:none"><button class="bad" id="rvDel">Eintrag löschen</button></div>
 </div></div>
@@ -158,10 +208,11 @@ footer .cam{flex:1}
     <button class="sec" id="mStats">Statistik anzeigen</button>
     <button class="sec" id="mExport">Liste exportieren (Sicherung)</button>
     <button class="sec" id="mSet">Einstellungen</button>
+    <button class="sec" id="mBook">Adressbuch und Gelerntes</button>
     <button class="sec" id="mHelp">Hilfe</button>
     <button class="bad" id="mClear">Neue Tour (alles löschen)</button>
     <button class="sec" id="mClose">Schließen</button>
-    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 2</div>
+    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 3 · Stand 2</div>
   </div>
 </div></div>
 
@@ -180,8 +231,20 @@ footer .cam{flex:1}
   <div class="set"><div>Doppelt lesen<small>Zwei Lesevorgänge gleichzeitig. Schneller, mehr Akku. Wirkt nach Neustart der App.</small></div><input type="checkbox" id="sPool"></div>
   <div class="set"><div>Block ansagen<small>Spricht „Block 3“ nach jedem Scan.</small></div><input type="checkbox" id="sSpeech"></div>
   <div class="set"><div>Signalton<small>Kurzer Ton bei Erfolg.</small></div><input type="checkbox" id="sSound"></div>
-  <div class="set"><div>Straßen für nächste Tour merken<small>Blöcke und Nummern bleiben nach „Neue Tour“ erhalten.</small></div><input type="checkbox" id="sKeep"></div>
-  <div class="btns"><button id="sOk">Fertig</button></div>
+    <div class="btns"><button id="sOk">Fertig</button></div>
+</div></div>
+
+<div class="sheet" id="shBook"><div class="box">
+  <h2>Adressbuch und Gelerntes</h2>
+  <p id="bkInfo" style="margin-top:0;color:#5d7274"></p>
+  <div id="bkList"></div>
+  <input type="file" id="impFile" accept=".json,application/json" style="display:none">
+  <div class="btns" style="flex-direction:column">
+    <button class="sec" id="bkExport">Adressbuch sichern (Datei)</button>
+    <button class="sec" id="bkImport">Adressbuch laden (Datei)</button>
+    <button class="bad" id="bkReset">Gelerntes zurücksetzen</button>
+    <button id="bkClose">Schließen</button>
+  </div>
 </div></div>
 
 <div class="sheet" id="shStats"><div class="box">
@@ -210,7 +273,7 @@ footer .cam{flex:1}
   var BLANK = 25;                 // Schärfe-Kennzahl unter diesem Wert: leeres Bild
   var $ = function (s) { return document.querySelector(s); };
   var DEF = { confirmMode: 'banner', dup: 'ask', speech: false, sound: true, keep: false, sort: 'block', route: 'oddeven', pool: true, quality: 'high', tempo: 'fast', camId: '' };
-  var S = { letters: [], blocks: {}, nextBlock: 1, tour: { start: null, end: null }, expected: null, settings: Object.assign({}, DEF) };
+  var S = { letters: [], blocks: {}, nextBlock: 1, tour: { start: null, end: null }, expected: null, nrs: null, alias: null, settings: Object.assign({}, DEF) };
   var filt = { street: '', nr: '' };
   var hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 
@@ -248,6 +311,9 @@ footer .cam{flex:1}
     S.settings = Object.assign({}, DEF, S.settings);
     delete S.settings.confirm;
     if (S.expected === undefined) S.expected = null;
+    if (!S.alias || typeof S.alias !== 'object') S.alias = {};
+    S.alias.street = S.alias.street || {}; S.alias.nr = S.alias.nr || {};
+    if (!S.nrs || typeof S.nrs !== 'object') { S.nrs = {}; S.letters.forEach(function (l) { bookAdd(l.street, l.nr, l.count); }); }
   }
   function load() {
     return new Promise(function (res) {
@@ -307,15 +373,73 @@ footer .cam{flex:1}
     if (total() >= MAX) { toast('Maximal ' + MAX + ' Briefe erreicht.'); return null; }
     var b = blockFor(a.street);
     var l = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), key: P.norm(a.street), street: b.name, nr: a.nr, count: 1, done: false, ts: Date.now(), low: !!a.low };
-    S.letters.push(l); save(); render();
+    if (a.raw) l.raw = a.raw;
+    bookAdd(b.name, a.nr, 1); S.letters.push(l); save(); render();
     return { letter: l, block: b };
   }
   function bump(l) {
     if (total() >= MAX) { toast('Maximal ' + MAX + ' Briefe erreicht.'); return null; }
-    l.count++; l.done = false; save(); render();
+    l.count++; l.done = false; bookAdd(l.street, l.nr, 1); save(); render();
     return { letter: l, block: blockFor(l.street) };
   }
-  function removeLetter(id) { S.letters = S.letters.filter(function (l) { return l.id !== id; }); save(); render(); }
+  function removeLetter(id) {
+    var l = S.letters.filter(function (x) { return x.id === id; })[0];
+    if (l) bookAdd(l.street, l.nr, -l.count);
+    S.letters = S.letters.filter(function (x) { return x.id !== id; }); pruneBlocks(); save(); render();
+  }
+
+  /* ---------- Adressbuch und Lernen ---------- */
+  function bookAdd(street, nr, d) {
+    var k = P.norm(street), n = String(nr).toLowerCase();
+    S.nrs[k] = S.nrs[k] || {};
+    S.nrs[k][n] = (S.nrs[k][n] || 0) + d;
+    if (S.nrs[k][n] <= 0) delete S.nrs[k][n];
+    if (!Object.keys(S.nrs[k]).length) delete S.nrs[k];
+  }
+  // ähnliche, schon bekannte Hausnummern (eine Ziffer anders)
+  var CONF = { '1': '7', '7': '1', '3': '8', '8': '36', '5': '6', '6': '58', '0': '86', '4': '9', '9': '4', '2': '7' };
+  function nearNr(nr, list) {     // nur wenn genau eine Ziffer anders ist und das eine oft verwechselte Ziffer
+    var n = String(nr).toLowerCase();
+    var cf = list.filter(function (x) {
+      if (x === n || x.length !== n.length || P.lev(x, n) !== 1) return false;
+      for (var i = 0; i < n.length; i++) if (x[i] !== n[i]) return (CONF[n[i]] || '').indexOf(x[i]) >= 0;
+      return false;
+    });
+    return cf.length === 1 ? cf[0] : null;
+  }
+  function pruneBlocks() {       // Straßen, die nie wirklich vorkamen (falsch gelesen und gelöscht), wieder entfernen
+    var has = {}; S.letters.forEach(function (l) { has[l.key] = 1; });
+    Object.keys(S.blocks).forEach(function (k) { if (!has[k] && !S.nrs[k]) delete S.blocks[k]; });
+  }
+  // Straße und Nummer aus dem Gelesenen bestimmen: gelernte Schreibweise, bekannte Straße, Vorschlag bei unsicherer Nummer
+  function resolveAddr(a) {
+    var rawStreet = a.rawStreet || a.street, nrL = String(a.nr).toLowerCase();
+    var r = { street: a.street, nr: a.nr, known: !!a.known, raw: { street: rawStreet, nr: a.nr }, learned: false, inBook: false, hint: null };
+    var sa = S.alias.street[P.norm(rawStreet)];
+    if (sa) { r.street = sa.to; r.known = true; r.learned = true; }
+    else if (!a.known) {
+      var t = rawStreet.replace(/\s+(?:[A-Za-zÄÖÜäöü]\.){1,3}$/, '');       // Anhängsel wie "A.S." abschneiden, wenn die Straße dann bekannt ist
+      if (t !== rawStreet && t.length >= 5) { var kn = P.matchKnown(t, knownStreets()); if (kn) { r.street = kn; r.known = true; } }
+    }
+    var sk = P.norm(r.street), nrs = S.nrs[sk] || {};
+    r.inBook = !!nrs[nrL];
+    if (!r.inBook && r.known) {
+      var al = S.alias.nr[sk + '|' + nrL];
+      if (al && nrs[String(al).toLowerCase()]) r.hint = al; else r.hint = nearNr(nrL, Object.keys(nrs));
+    }
+    return r;
+  }
+  function learnStreet(raw, to) { if (P.norm(raw) && P.norm(raw) !== P.norm(to)) S.alias.street[P.norm(raw)] = { to: to, raw: raw }; }
+  function learnNr(street, rawNr, to) { var a = String(rawNr).toLowerCase(), b = String(to).toLowerCase(); if (a !== b) S.alias.nr[P.norm(street) + '|' + a] = to; }
+  function dedupe() {       // gleiche Straße und Nummer zusammenfassen
+    var seen = {}, out = [];
+    S.letters.forEach(function (l) {
+      var k = l.key + '|' + String(l.nr).toLowerCase();
+      if (seen[k]) { seen[k].count += l.count; seen[k].done = seen[k].done && l.done; if (cam && cam.undo && cam.undo.id === l.id) cam.undo = { id: seen[k].id, bumped: true }; }
+      else { seen[k] = l; out.push(l); }
+    });
+    S.letters = out;
+  }
 
   /* ---------- Liste ---------- */
   function cntText() { var t = total(); return S.expected ? (t >= S.expected ? '✓ ' : '') + t + ' / ' + S.expected + ' Briefe' : t + ' / ' + MAX + ' Briefe'; }
@@ -324,7 +448,7 @@ footer .cam{flex:1}
     $('#cCnt').textContent = S.expected ? total() + ' von ' + S.expected : total() + ' / ' + MAX;
     var groups = {};
     S.letters.forEach(function (l) { (groups[l.key] = groups[l.key] || []).push(l); });
-    var keys = Object.keys(S.blocks).filter(function (k) { return groups[k] || S.settings.keep; });
+    var keys = Object.keys(S.blocks).filter(function (k) { return groups[k]; });
     var fs = P.norm(filt.street), fn = filt.nr.trim().toLowerCase();
     keys = keys.filter(function (k) { return !fs || k.indexOf(fs) >= 0; });
     var so = S.settings.sort;
@@ -394,11 +518,13 @@ footer .cam{flex:1}
     fillStreetList();
     $('#rvTitle').textContent = rv.opt.edit ? 'Eintrag ändern' : (rv.opt.manual ? 'Adresse eintragen' : 'Adresse prüfen');
     $('#rvStreet').value = a.street || ''; $('#rvNr').value = a.nr || ''; $('#rvCount').value = a.count || 1;
+    var hh = $('#rvHint'); if (rv.opt.hint) { $('#rvHintBt').textContent = 'Meinst du ' + rv.opt.hint + '?'; hh.style.display = 'block'; } else hh.style.display = 'none';
     $('#rvDelRow').style.display = rv.opt.edit ? 'flex' : 'none';
     $('#rvNo').textContent = rv.opt.edit ? 'Abbrechen' : 'Verwerfen';
     sheet('#shReview', true);
   }
   function closeReview() { sheet('#shReview', false); var cb = rv && rv.opt.after; rv = null; if (cb) cb(); }
+  $('#rvHintBt').onclick = function () { if (rv && rv.opt.hint) { $('#rvNr').value = rv.opt.hint; $('#rvHint').style.display = 'none'; } };
   $('#rvYes').onclick = function () {
     var a = { street: $('#rvStreet').value.trim(), nr: $('#rvNr').value.trim().replace(/\s+/g, '') };
     var cnt = parseInt($('#rvCount').value, 10); if (!(cnt >= 1)) cnt = 1;
@@ -406,8 +532,18 @@ footer .cam{flex:1}
     var kn = P.matchKnown(a.street, knownStreets()); if (kn) a.street = kn;
     var opt = rv.opt;
     if (opt.edit) {
-      S.letters.forEach(function (l) { if (l.id === opt.edit) { var b = blockFor(a.street); l.key = P.norm(a.street); l.street = b.name; l.nr = a.nr; l.count = cnt; l.low = false; } });
-      save(); render(); closeReview();
+      S.letters.forEach(function (l) {
+        if (l.id !== opt.edit) return;
+        bookAdd(l.street, l.nr, -l.count);
+        var b = blockFor(a.street);
+        if (l.raw) {                                                          // aus der Korrektur lernen
+          if (P.norm(l.raw.street) !== P.norm(a.street)) learnStreet(l.raw.street, b.name);
+          else if (String(l.raw.nr).toLowerCase() !== String(a.nr).toLowerCase()) learnNr(b.name, l.raw.nr, a.nr);
+        }
+        l.key = P.norm(a.street); l.street = b.name; l.nr = a.nr; l.count = cnt; l.low = false;
+        bookAdd(l.street, l.nr, l.count);
+      });
+      dedupe(); pruneBlocks(); save(); render(); closeReview();
     } else {
       closeReview();
       saveScan(a, opt.key || akey(a));
@@ -419,9 +555,10 @@ footer .cam{flex:1}
 
   /* ---------- Speichern eines Scans, Doppelte, Rückgängig ---------- */
   function resume() { cam.paused = false; }
-  function finish(r, bumped, key) {
+  function finish(r, bumped, key, hint) {
     if (!r) return;
     cam.lastKey = key; cam.minSeq = cam.seq; cam.undo = { id: r.letter.id, bumped: bumped };
+    cam.hint = hint && !bumped ? { id: r.letter.id, nr: hint } : null;
     announce(r);
   }
   function saveScan(a, key) {
@@ -433,7 +570,7 @@ footer .cam{flex:1}
       sheet('#shDup', true);
       return;
     }
-    finish(addLetter(a), false, key);
+    finish(addLetter(a), false, key, a.hint);
   }
   $('#dpYes').onclick = function () { var d = cam.dup; sheet('#shDup', false); if (d) finish(bump(d.ex), true, d.key); cam.dup = null; cam.minSeq = cam.seq; resume(); };
   $('#dpNo').onclick = function () { var d = cam.dup; sheet('#shDup', false); if (d) cam.lastKey = d.key; cam.dup = null; cam.minSeq = cam.seq; resume(); };
@@ -479,7 +616,7 @@ footer .cam{flex:1}
   $('#mSet').onclick = function () {
     var st = S.settings;
     $('#sConfirm').value = st.confirmMode; $('#sDup').value = st.dup; $('#sQual').value = st.quality; $('#sTempo').value = st.tempo;
-    $('#sPool').checked = st.pool; $('#sSpeech').checked = st.speech; $('#sSound').checked = st.sound; $('#sKeep').checked = st.keep;
+    $('#sPool').checked = st.pool; $('#sSpeech').checked = st.speech; $('#sSound').checked = st.sound;
     var sc = $('#sCam'); sc.innerHTML = '<option value="">Automatisch</option>' + cam.devices.map(function (d, i) { return '<option value="' + esc(d.deviceId) + '">' + esc(d.label || ('Kamera ' + (i + 1))) + '</option>'; }).join('');
     sc.value = st.camId;
     if (sc.value !== st.camId) sc.value = '';
@@ -488,13 +625,12 @@ footer .cam{flex:1}
   $('#sOk').onclick = function () {
     var st = S.settings;
     st.confirmMode = $('#sConfirm').value; st.dup = $('#sDup').value; st.quality = $('#sQual').value; st.tempo = $('#sTempo').value; st.camId = $('#sCam').value;
-    st.pool = $('#sPool').checked; st.speech = $('#sSpeech').checked; st.sound = $('#sSound').checked; st.keep = $('#sKeep').checked;
+    st.pool = $('#sPool').checked; st.speech = $('#sSpeech').checked; st.sound = $('#sSound').checked;
     save(); sheet('#shSet', false); render();
   };
   function clearTour() {
     if (!confirm('Alle Briefe dieser Tour löschen? Das kann nicht rückgängig gemacht werden. Vorher exportieren?')) return;
     S.letters = []; S.tour = { start: null, end: null }; S.expected = null;
-    if (!S.settings.keep) { S.blocks = {}; S.nextBlock = 1; }
     cam.lastKey = null; cam.undo = null; save(); render(); tick(); sheet('#shMenu', false); sheet('#shStats', false); toast('Tour gelöscht.');
   }
   $('#mClear').onclick = clearTour; $('#stClear').onclick = clearTour;
@@ -613,11 +749,21 @@ footer .cam{flex:1}
   $('#cUndo').onclick = function () {
     var u = cam.undo; if (!u) { toast('Nichts zum Zurücknehmen.'); return; }
     var l = S.letters.filter(function (x) { return x.id === u.id; })[0];
-    if (l) { if (u.bumped && l.count > 1) { l.count--; save(); render(); } else removeLetter(u.id); }
-    cam.undo = null; cam.lastKey = null; $('#cChg').style.display = 'none'; toast('Letzten Brief zurückgenommen.');
+    if (l) { if (u.bumped && l.count > 1) { l.count--; bookAdd(l.street, l.nr, -1); save(); render(); } else removeLetter(u.id); }
+    cam.undo = null; cam.hint = null; cam.lastKey = null; $('#cChg').style.display = 'none'; toast('Letzten Brief zurückgenommen.');
   };
   $('#cChg').onclick = function () {
     var u = cam.undo; if (!u) return;
+    if (cam.hint && cam.hint.id === u.id) {            // Vorschlag "Meinst du …?" übernehmen
+      var h = cam.hint, lt = S.letters.filter(function (x) { return x.id === h.id; })[0];
+      cam.hint = null; $('#cChg').style.display = 'none';
+      if (lt) {
+        bookAdd(lt.street, lt.nr, -lt.count); learnNr(lt.street, lt.nr, h.nr);
+        lt.nr = h.nr; lt.low = false; bookAdd(lt.street, lt.nr, lt.count);
+        dedupe(); save(); render(); toast('Geändert auf ' + h.nr);
+      }
+      return;
+    }
     var l = S.letters.filter(function (x) { return x.id === u.id; })[0]; if (!l) return;
     $('#cChg').style.display = 'none'; cam.paused = true; cam.minSeq = cam.seq;
     openReview({ street: l.street, nr: l.nr, count: l.count }, { edit: u.id, after: resume });
@@ -666,41 +812,47 @@ footer .cam{flex:1}
     var f = $('#flash'); f.className = 'on' + (r.letter.low ? ' low' : ''); clearTimeout(announce.t); announce.t = setTimeout(function () { f.className = ''; }, 1500);
     frameClass('ok'); beep(true); speak('Block ' + r.block.n);
     var cg = $('#cChg'); clearTimeout(cam.chgT);
+    cg.textContent = cam.hint ? 'Meinst du ' + cam.hint.nr + '?' : 'Ändern';
+    if (cam.hint) $('#fS').textContent += '  (unsicher)';
     if (S.settings.confirmMode === 'banner') { cg.style.display = 'block'; cam.chgT = setTimeout(function () { cg.style.display = 'none'; }, 3800); } else cg.style.display = 'none';
   }
 
-  function handle(a, conf, force) {
-    var key = akey(a);
+  function handle(r, conf, force) {
+    var key = akey(r);
     if (!force) {
       if (key === cam.lastKey) { setStat('Schon gespeichert. Nächsten Brief vorhalten.'); return; }
-      var need = (a.known || conf >= 75) ? 1 : 2;
+      var need = (r.inBook || r.learned || conf >= 75) ? 1 : 2;     // bekannte Adresse: ein Lesevorgang genügt, neue Nummer: zweimal gleich
       if (key === cam.pendKey) cam.pendN++; else { cam.pendKey = key; cam.pendN = 1; }
-      if (cam.pendN < need) { setStat('Gelesen: ' + a.street + ' ' + a.nr + ' – kurz ruhig halten'); return; }
+      if (cam.pendN < need) { setStat('Gelesen: ' + r.street + ' ' + r.nr + ' – kurz ruhig halten'); return; }
     }
     cam.pendKey = null; cam.pendN = 0;
     if (S.settings.confirmMode === 'tap') {
       cam.paused = true; cam.minSeq = cam.seq;
-      openReview({ street: a.street, nr: a.nr, count: 1 }, { key: key, after: resume });
+      openReview({ street: r.street, nr: r.nr, count: 1 }, { key: key, hint: r.hint, after: resume });
       return;
     }
-    saveScan({ street: a.street, nr: a.nr, low: conf < 65 }, key);
-    if (cam.undo) setStat('Gespeichert: ' + a.street + ' ' + a.nr);
+    saveScan({ street: r.street, nr: r.nr, low: !!r.hint || (conf < 65 && !r.inBook), raw: r.raw, hint: r.hint }, key);
+    if (cam.undo) setStat('Gespeichert: ' + r.street + ' ' + r.nr);
   }
 
+  function scanText(text, conf, seq, force) {          // gelesener Text: erkennen, zuordnen, speichern
+    var a = P.parse(text, knownStreets());
+    if (!a) return false;
+    var r = resolveAddr(a);
+    cam.emptyN = 0; cam.fails = 0;
+    if (conf < 40 && !r.known && !force) { setStat('Schlecht lesbar, bitte ruhig halten'); return true; }
+    handle(r, conf, force);
+    return true;
+  }
   function onResult(res, seq, force) {
     if (seq <= cam.minSeq && !force) return;            // Bild aus der Zeit vor dem letzten Speichern
-    var a = P.parse(res.data.text, knownStreets());
     var conf = res.data.confidence || 0;
-    if (!a) {
+    if (!scanText(res.data.text, conf, seq, force)) {
       emptyFrame(seq); cam.fails++;
       if (force) { frameClass('err'); beep(false); setStat('Keine Adresse erkannt. Näher ran, mehr Licht, oder „Manuell“.'); }
       else if (cam.fails >= 4 && res.data.text && res.data.text.replace(/\s/g, '').length > 8) { setStat('Nicht lesbar (Handschrift?). Bitte „Manuell“ tippen.'); $('#cMan').style.outline = '4px solid #ffd54a'; setTimeout(function () { $('#cMan').style.outline = ''; }, 2500); }
       else setStat('Brief vor die Kamera halten');
-      return;
     }
-    cam.emptyN = 0; cam.fails = 0;
-    if (conf < 40 && !a.known && !force) { setStat('Schlecht lesbar, bitte ruhig halten'); return; }
-    handle(a, conf, force);
   }
 
   function dispatch(slot) {
@@ -723,13 +875,164 @@ footer .cam{flex:1}
     setTimeout(loop, 40);
   }
 
+
+
+  /* ---------- Adressbuch und Gelerntes ---------- */
+  function renderBook() {
+    var ns = Object.keys(S.nrs).length, nn = Object.keys(S.nrs).reduce(function (n, k) { return n + Object.keys(S.nrs[k]).length; }, 0);
+    $('#bkInfo').textContent = ns + ' Straßen und ' + nn + ' Hausnummern gemerkt. Das Adressbuch wächst mit jedem Brief.';
+    var rows = [];
+    Object.keys(S.alias.street).forEach(function (k) { var a = S.alias.street[k]; rows.push('<div class="set"><div>Straße: „' + esc(a.raw) + '“ wird zu „' + esc(a.to) + '“</div><button class="x sec" data-t="s" data-k="' + esc(k) + '" style="padding:6px 12px">✕</button></div>'); });
+    Object.keys(S.alias.nr).forEach(function (k) { var p = k.split('|'), nm = (S.blocks[p[0]] || { name: p[0] }).name; rows.push('<div class="set"><div>Nummer: ' + esc(nm) + ' ' + esc(p[1]) + ' → ' + esc(S.alias.nr[k]) + ' (als Vorschlag)</div><button class="x sec" data-t="n" data-k="' + esc(k) + '" style="padding:6px 12px">✕</button></div>'); });
+    $('#bkList').innerHTML = rows.length ? '<div style="font-weight:700;margin:4px 0">Gelernt aus deinen Korrekturen</div>' + rows.join('') : '<div style="color:#5d7274;margin:4px 0 8px">Noch nichts gelernt. Korrigierst du einen Brief mit „Ändern“, merkt sich die App das.</div>';
+  }
+  $('#mBook').onclick = function () { renderBook(); sheet('#shMenu', false); sheet('#shBook', true); };
+  $('#bkClose').onclick = function () { sheet('#shBook', false); };
+  $('#bkList').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.t === 's') delete S.alias.street[b.dataset.k]; else delete S.alias.nr[b.dataset.k];
+    save(); renderBook();
+  });
+  $('#bkReset').onclick = function () {
+    if (!confirm('Gelerntes löschen und das Adressbuch neu aus der aktuellen Liste aufbauen? Deine Briefe bleiben.')) return;
+    S.alias = { street: {}, nr: {} }; S.nrs = {}; S.letters.forEach(function (l) { bookAdd(l.street, l.nr, l.count); }); save(); renderBook(); toast('Zurückgesetzt.');
+  };
+  $('#bkExport').onclick = function () {
+    var json = JSON.stringify({ app: 'tourliste', v: 1, blocks: S.blocks, nrs: S.nrs, alias: S.alias });
+    var d = new Date(), name = 'adressbuch-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json', file;
+    try { file = new File([json], name, { type: 'application/json' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).catch(function () {});
+    else { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); }
+  };
+  $('#bkImport').onclick = function () { $('#impFile').click(); };
+  $('#impFile').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var o = JSON.parse(rd.result); if (!o || o.app !== 'tourliste') throw 0;
+        Object.keys(o.blocks || {}).forEach(function (k) { if (!S.blocks[k]) S.blocks[k] = { n: S.nextBlock++, name: o.blocks[k].name }; });
+        Object.keys(o.nrs || {}).forEach(function (k) { S.nrs[k] = S.nrs[k] || {}; Object.keys(o.nrs[k]).forEach(function (n) { S.nrs[k][n] = Math.max(S.nrs[k][n] || 0, o.nrs[k][n]); }); });
+        var al = o.alias || {}; Object.assign(S.alias.street, al.street || {}); Object.assign(S.alias.nr, al.nr || {});
+        save(); renderBook(); toast('Adressbuch geladen.');
+      } catch (e) { toast('Diese Datei ist kein Adressbuch der Tourliste.'); }
+    };
+    rd.readAsText(f); this.value = '';
+  };
+
+  /* ---------- Austragen ---------- */
+  var run = { on: false, key: null, hist: [], wl: null, last: 0 };
+  function blockKeys() {
+    var has = {}; S.letters.forEach(function (l) { has[l.key] = 1; });
+    var keys = Object.keys(S.blocks).filter(function (k) { return has[k]; }), so = S.settings.sort;
+    keys.sort(function (a, b) {
+      if (so === 'az') return S.blocks[a].name.localeCompare(S.blocks[b].name, 'de');
+      if (so === 'za') return S.blocks[b].name.localeCompare(S.blocks[a].name, 'de');
+      return S.blocks[a].n - S.blocks[b].n;
+    });
+    return keys;
+  }
+  function lettersOf(k) { return S.letters.filter(function (l) { return l.key === k; }); }
+  function openOf(k) {      // offene Briefe in Laufreihenfolge, "Später" ans Ende
+    var open = lettersOf(k).filter(function (l) { return !l.done; });
+    var now = open.filter(function (l) { return !l.later; });
+    var later = open.filter(function (l) { return l.later; }).sort(function (a, b) { return a.later - b.later; });
+    return P.sortNumbers(now, S.settings.route, function (l) { return l.nr; }).concat(later);
+  }
+  function sumCount(list) { return list.reduce(function (n, l) { return n + l.count; }, 0); }
+  function nextKeyWithOpen(from) {
+    var keys = blockKeys(); if (!keys.length) return null;
+    var i = Math.max(0, keys.indexOf(from));
+    for (var step = 0; step < keys.length; step++) { var k = keys[(i + step) % keys.length]; if (openOf(k).length) return k; }
+    return null;
+  }
+  function renderRun() {
+    var keys = blockKeys(), all = total(), done = sumCount(S.letters.filter(function (l) { return l.done; }));
+    if (!run.key || keys.indexOf(run.key) < 0 || !openOf(run.key).length) run.key = nextKeyWithOpen(run.key || keys[0]);
+    var sec = S.tour.start ? ((S.tour.end || Date.now()) - S.tour.start) / 1000 : 0;
+    var idx = run.key ? keys.indexOf(run.key) + 1 : keys.length;
+    $('#rProg').innerHTML = '<b>' + done + ' von ' + all + ' erledigt</b><br>Straße ' + idx + ' von ' + keys.length + ' · ' + fmt(sec);
+    var fin = !run.key;
+    $('#rAll').style.display = fin ? 'block' : 'none';
+    ['#rBlock', '#rLeft', '#rNr', '#rCnt', '#rNext', '#rChips'].forEach(function (id) { $(id).style.display = fin ? 'none' : ''; });
+    $('#rDone').style.visibility = fin ? 'hidden' : 'visible'; $('#rLater').style.visibility = fin ? 'hidden' : 'visible';
+    if (fin) return;
+    var b = S.blocks[run.key], open = openOf(run.key), cur = open[0], all2 = lettersOf(run.key);
+    $('#rBlock').innerHTML = '<span class="nr">' + b.n + '</span> ' + esc(b.name);
+    $('#rLeft').textContent = 'noch ' + sumCount(open) + ' von ' + sumCount(all2) + ' Briefen in dieser Straße';
+    $('#rNr').textContent = cur.nr;
+    $('#rCnt').textContent = cur.count > 1 ? cur.count + ' Briefe' : (cur.later ? 'von vorhin zurückgestellt' : '');
+    $('#rNext').textContent = open.length > 1 ? 'danach: ' + open.slice(1, 4).map(function (l) { return l.nr + (l.count > 1 ? ' ×' + l.count : ''); }).join(', ') : 'letzte Hausnummer in dieser Straße';
+    $('#rDone').textContent = cur.count > 1 ? 'Erledigt (' + cur.count + ')' : 'Erledigt';
+    var order = P.sortNumbers(all2.slice(), S.settings.route, function (l) { return l.nr; });
+    $('#rChips').innerHTML = order.map(function (l) {
+      return '<button data-id="' + l.id + '" class="' + (l.done ? 'd' : '') + (l === cur ? ' c' : '') + '">' + esc(l.nr) + (l.count > 1 ? ' ×' + l.count : '') + '</button>';
+    }).join('');
+  }
+  function mutate(l, fn) { run.hist.push({ id: l.id, done: l.done, later: l.later }); if (run.hist.length > 100) run.hist.shift(); fn(l); save(); render(); renderRun(); }
+  function runDone() {
+    if (Date.now() - run.last < 250) return; run.last = Date.now();
+    if (!run.key) return; var cur = openOf(run.key)[0]; if (!cur) return;
+    var k = run.key; mutate(cur, function (l) { l.done = true; l.later = 0; });
+    beep(true);
+    if (!openOf(k).length) {
+      var nk = nextKeyWithOpen(k);
+      if (nk) { run.key = nk; renderRun(); toast('Straße fertig. Weiter: ' + S.blocks[nk].name); }
+    }
+  }
+  $('#rDone').onclick = runDone;
+  $('#rLater').onclick = function () {
+    if (!run.key) return; var open = openOf(run.key); if (open.length < 2) { toast('Das ist der letzte offene Brief in dieser Straße.'); return; }
+    mutate(open[0], function (l) { l.later = Date.now(); });
+  };
+  $('#rUndo').onclick = function () {
+    var h = run.hist.pop(); if (!h) { toast('Nichts zum Zurücknehmen.'); return; }
+    var l = S.letters.filter(function (x) { return x.id === h.id; })[0]; if (!l) return;
+    l.done = h.done; l.later = h.later; run.key = l.key; save(); render(); renderRun();
+  };
+  $('#rChips').addEventListener('click', function (e) {
+    var bt = e.target.closest('button'); if (!bt) return;
+    var l = S.letters.filter(function (x) { return x.id === bt.dataset.id; })[0]; if (!l) return;
+    mutate(l, function (x) { x.done = !x.done; x.later = 0; });
+  });
+  $('#rStreets').onclick = function () {
+    var keys = blockKeys();
+    $('#stList').innerHTML = keys.map(function (k) {
+      var all2 = lettersOf(k), open = openOf(k);
+      return '<button class="sec" style="width:100%;margin-bottom:8px;text-align:left;display:flex;gap:10px;align-items:center" data-k="' + esc(k) + '"><span class="nr" style="background:var(--pri);color:#fff">' + S.blocks[k].n + '</span><span style="flex:1">' + esc(S.blocks[k].name) + '</span><span>' + (open.length ? 'noch ' + sumCount(open) : '✓') + ' / ' + sumCount(all2) + '</span></button>';
+    }).join('');
+    sheet('#shStreets', true);
+  };
+  $('#stList').addEventListener('click', function (e) {
+    var bt = e.target.closest('button'); if (!bt) return;
+    run.key = bt.dataset.k; sheet('#shStreets', false);
+    if (!openOf(run.key).length) { toast('In dieser Straße ist alles erledigt.'); }
+    renderRun();
+  });
+  $('#stClose').onclick = function () { sheet('#shStreets', false); };
+  $('#rStop').onclick = function () { closeRun(); if (running()) { S.tour.end = Date.now(); save(); tick(); } showStats(true); };
+  function openRun() {
+    if (!S.letters.length) { toast('Noch keine Briefe. Erst mit der Kamera erfassen.'); return; }
+    run.on = true; run.hist = []; $('#run').classList.add('on');
+    if (!S.tour.start) { S.tour.start = Date.now(); S.tour.end = null; save(); tick(); }
+    renderRun();
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { run.wl = w; }).catch(function () {}); } catch (e) {}
+  }
+  function closeRun() { run.on = false; $('#run').classList.remove('on'); try { if (run.wl) run.wl.release(); } catch (e) {} run.wl = null; render(); }
+  $('#bRun').onclick = openRun;
+  $('#rClose').onclick = closeRun;
+  setInterval(function () { if (run.on) renderRun(); }, 15000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && run.on) { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { run.wl = w; }).catch(function () {}); } catch (e) {} }
+  });
+
   /* ---------- Start ---------- */
   load().then(function () { render(); tick(); });
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) warn('Neue Version bereit. Hier tippen zum Neuladen. Deine Daten bleiben erhalten.', true); });
   }
-  window.__app = { S: S, total: total, cam: cam, parse: P.parse };   // für Tests
+  window.__app = { S: S, total: total, cam: cam, parse: P.parse, run: run, scanText: scanText, resolve: resolveAddr };   // für Tests
 })();
 </script>
 </body>

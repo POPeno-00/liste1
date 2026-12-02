@@ -63,10 +63,18 @@
     return s.replace(/\s+/g, '').replace(/[–]/g, '-');
   }
 
+  // GROSSBUCHSTABEN in Normalschrift, "…strasse" zu "…straße"
+  function fixCase(s) {
+    if (s.length > 3 && s === s.toUpperCase() && /[A-ZÄÖÜ]/.test(s)) {
+      s = s.toLowerCase().replace(/(^|[\s\-])([a-zäöü])/g, function (m, a, b) { return a + b.toUpperCase(); });
+    }
+    return s.replace(/([a-zäöü])strasse$/i, '$1straße');
+  }
+
   function matchStreetLine(line) {
     const m = line.match(STREET);
     if (!m) return null;
-    const street = cleanStreet(m[1]);
+    const street = fixCase(cleanStreet(m[1]));
     if (letters(street) < 3) return null;
     if (/\d{5}/.test(street)) return null;
     return { street: street, nr: cleanNr(m[2]) };
@@ -114,6 +122,7 @@
     if (!found) found = parseKnownOnly(lines, known);   // Schnellpfad: bekannte Straße reicht, PLZ-Zeile nicht nötig
     if (!found) return null;
 
+    found.rawStreet = found.street;                       // so wie gelesen (für das Lernen)
     const kn = matchKnown(found.street, known);
     found.known = !!kn;
     if (kn) found.street = kn;
