@@ -72,6 +72,20 @@
     return { street: street, nr: cleanNr(m[2]) };
   }
 
+  // Findet eine Zeile "Straße Nr", deren Straße zu einer bekannten passt. Ohne PLZ-Zeile.
+  function parseKnownOnly(lines, known) {
+    if (!known || !known.length) return null;
+    let res = null;
+    for (let i = 0; i < lines.length; i++) {
+      if (SENDER.test(lines[i])) continue;
+      const sm = matchStreetLine(lines[i]);
+      if (!sm) continue;
+      const kn = matchKnown(sm.street, known);
+      if (kn) res = { street: sm.street, nr: sm.nr, plz: '', city: '' };
+    }
+    return res;
+  }
+
   // Hauptfunktion. Gibt {street, nr, plz, city, known} oder null zurück.
   function parse(text, known) {
     const lines = String(text || '').replace(/\r/g, '').split('\n')
@@ -97,6 +111,7 @@
       }
       if (sm) found = { street: sm.street, nr: sm.nr, plz: plz, city: city }; // die letzte gewinnt
     }
+    if (!found) found = parseKnownOnly(lines, known);   // Schnellpfad: bekannte Straße reicht, PLZ-Zeile nicht nötig
     if (!found) return null;
 
     const kn = matchKnown(found.street, known);
