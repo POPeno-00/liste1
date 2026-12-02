@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tourliste">
+<meta name="theme-color" content="#0f3d3e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Tourliste</title>
+<style>
+:root{--bg:#f3f5f5;--card:#fff;--ink:#14282a;--mut:#5d7274;--pri:#0f6b6e;--pri2:#0b5256;--ok:#1b8a4b;--bad:#c0392b;--line:#d9e1e1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+button{font:inherit;border:0;border-radius:14px;padding:12px 16px;background:var(--pri);color:#fff;font-weight:600}
+button:active{background:var(--pri2)}
+button.sec{background:#e3eaea;color:var(--ink)}
+button.bad{background:var(--bad)}
+button.big{padding:16px 20px;font-size:19px}
+select{font-size:15px}
+input,select{font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink);width:100%}
+header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--pri);color:#fff}
+header .t{flex:1;text-align:center;font-variant-numeric:tabular-nums}
+header .t b{font-size:26px;display:block;line-height:1.1}
+header .t span{font-size:13px;opacity:.85}
+header button{background:#fff;color:var(--pri);min-width:92px}
+header button.run{background:#ffd9d4;color:#8f1d10}
+#warn{display:none;background:#ffe9b3;color:#5b4300;padding:8px 12px;font-size:14px}
+main{flex:1;overflow:auto;padding:10px 12px 16px;-webkit-overflow-scrolling:touch}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+a.chip{color:inherit;text-decoration:none}
+.chip{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:14px}
+.chip b{color:var(--pri)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 10px}
+.tools label{font-size:12px;color:var(--mut);display:block;margin:0 0 2px 4px}
+details.blk{background:var(--card);border-radius:14px;margin:0 0 10px;border:1px solid var(--line);overflow:hidden}
+details.blk>summary{list-style:none;padding:12px;font-weight:700;display:flex;gap:8px;align-items:center}
+details.blk>summary::-webkit-details-marker{display:none}
+.nr{background:var(--pri);color:#fff;border-radius:10px;min-width:34px;text-align:center;padding:2px 8px}
+.sum small{font-weight:500;color:var(--mut)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
+.row .a{flex:1;min-width:0}
+.row .a b{font-size:19px}
+.row .a div{font-size:13px;color:var(--mut)}
+.row.done .a{opacity:.45;text-decoration:line-through}
+.row input[type=checkbox]{width:28px;height:28px;accent-color:var(--ok)}
+.row .x{background:none;color:var(--bad);padding:6px 10px;font-size:20px}
+.row.low{background:#fff7e0}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+footer{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+footer .cam{flex:1}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:30}
+.sheet.on{display:flex}
+.sheet .box{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:20px}
+.f{margin:0 0 10px}
+.f label{font-size:13px;color:var(--mut);display:block;margin:0 0 3px 3px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;gap:10px;margin-top:12px}
+.btns button{flex:1}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set small{display:block;color:var(--mut);font-size:13px}
+.set input[type=checkbox]{width:30px;height:30px;flex:0 0 auto}
+.stat{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:19px}
+.stat b{text-align:right}
+#cam{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+#cam.on{display:flex}
+#cam video{flex:1;min-height:0;width:100%;object-fit:cover}
+#camTop,#camBot{position:absolute;left:0;right:0;display:flex;gap:8px;padding:10px 12px;align-items:center}
+#camTop{top:env(safe-area-inset-top);background:linear-gradient(#000a,#0000)}
+#camBot{bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000b)}
+#camTop button,#camBot button{background:#ffffffdd;color:#000}
+#camTop button.on{background:#7be3a3}
+#camTop .cnt{flex:1;text-align:right;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+#frame{position:absolute;left:6%;right:6%;top:24%;bottom:30%;border:3px solid #ffffffaa;border-radius:16px;pointer-events:none;transition:border-color .2s}
+#frame.ok{border-color:#3ddc84}#frame.err{border-color:#ff6b5e}
+#stat{position:absolute;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));color:#fff;text-align:center;font-size:15px;text-shadow:0 1px 3px #000}
+#flash{position:absolute;left:0;right:0;top:12%;text-align:center;color:#fff;pointer-events:none;opacity:0;transition:opacity .15s}
+#flash.on{opacity:1}
+#flash .b{font-size:84px;font-weight:800;line-height:1;text-shadow:0 2px 12px #000}
+#flash .s{font-size:26px;font-weight:700;text-shadow:0 2px 8px #000}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#14282af0;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;display:none;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <button id="bStart" class="run-btn">Start</button>
+  <div class="t"><b id="clock">00:00</b><span id="cnt">0 / 250 Briefe</span></div>
+  <button id="bMenu">Menü</button>
+</header>
+<div id="warn"></div>
+<main id="main"></main>
+<footer>
+  <button class="cam big" id="bCam">Kamera</button>
+  <button class="sec big" id="bAdd" aria-label="Manuell hinzufügen">+</button>
+</footer>
+
+<div id="cam">
+  <video id="vid" playsinline muted autoplay></video>
+  <div id="frame"></div>
+  <div id="flash"><div class="b" id="fB"></div><div class="s" id="fS"></div></div>
+  <div id="stat">Kamera wird gestartet …</div>
+  <div id="camTop">
+    <button id="cClose">Fertig</button>
+    <button id="cAuto" class="on">Auto: an</button>
+    <div class="cnt" id="cCnt"></div>
+  </div>
+  <div id="camBot">
+    <button id="cUndo" class="big">Zurück</button>
+    <button id="cNow" class="big" style="flex:1">Jetzt lesen</button>
+    <button id="cMan" class="big">Manuell</button>
+  </div>
+</div>
+
+<div class="sheet" id="shReview"><div class="box">
+  <h2 id="rvTitle">Adresse prüfen</h2>
+  <div class="f"><label>Straße</label><input id="rvStreet" autocapitalize="words" autocomplete="off"></div>
+  <div class="f2">
+    <div class="f"><label>Hausnummer</label><input id="rvNr" autocomplete="off"></div>
+    <div class="f"><label>PLZ</label><input id="rvPlz" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+  </div>
+  <div class="f"><label>Ort</label><input id="rvCity" autocapitalize="words" autocomplete="off"></div>
+  <div class="btns"><button class="sec" id="rvNo">Verwerfen</button><button id="rvYes">Übernehmen</button></div>
+  <div class="btns" id="rvDelRow" style="display:none"><button class="bad" id="rvDel">Eintrag löschen</button></div>
+</div></div>
+
+<div class="sheet" id="shMenu"><div class="box">
+  <h2>Menü</h2>
+  <div class="btns" style="flex-direction:column">
+    <button class="sec" id="mStats">Statistik anzeigen</button>
+    <button class="sec" id="mExport">Liste exportieren (Sicherung)</button>
+    <button class="sec" id="mSet">Einstellungen</button>
+    <button class="sec" id="mHelp">Hilfe</button>
+    <button class="bad" id="mClear">Neue Tour (alles löschen)</button>
+    <button class="sec" id="mClose">Schließen</button>
+  </div>
+</div></div>
+
+<div class="sheet" id="shSet"><div class="box">
+  <h2>Einstellungen</h2>
+  <div class="set"><div>Bestätigung anzeigen<small>An: nach jedem Scan prüfen. Aus: sofort speichern (Zickzack-Modus).</small></div><input type="checkbox" id="sConfirm"></div>
+  <div class="set"><div>Block ansagen<small>Spricht „Block 3“ nach jedem Scan.</small></div><input type="checkbox" id="sSpeech"></div>
+  <div class="set"><div>Signalton<small>Kurzer Ton bei Erfolg.</small></div><input type="checkbox" id="sSound"></div>
+  <div class="set"><div>Straßen für nächste Tour merken<small>Blöcke und Nummern bleiben nach „Neue Tour“ erhalten.</small></div><input type="checkbox" id="sKeep"></div>
+  <div class="btns"><button id="sOk">Fertig</button></div>
+</div></div>
+
+<div class="sheet" id="shStats"><div class="box">
+  <h2 id="stTitle">Statistik</h2>
+  <div class="stat" id="stBody"></div>
+  <div class="btns"><button class="sec" id="stExport">Exportieren</button><button id="stOk">Schließen</button></div>
+  <div class="btns"><button class="bad" id="stClear">Neue Tour (alles löschen)</button></div>
+</div></div>
+
+<div class="sheet" id="shHelp"><div class="box">
+  <h2>So geht's</h2>
+  <p><b>1.</b> Start tippen, dann Kamera.<br><b>2.</b> Brief vor die Kamera halten. Die App liest nur Straße, Hausnummer, PLZ und Ort. Name und Firma werden nie gespeichert.<br><b>3.</b> Die App sagt, zu welchem Block (Straße) der Brief gehört. Nimm den Brief weg, dann den nächsten vorhalten.<br><b>4.</b> Klappt das Lesen nicht: „Jetzt lesen“ tippen oder „Manuell“ eintragen.<br><b>5.</b> Am Ende Stopp tippen: Statistik, Export, Löschen.</p>
+  <p style="color:#5d7274;font-size:14px">Alle Daten bleiben auf diesem Gerät. Bitte zum Testen nur erfundene Adressen verwenden.</p>
+  <div class="btns"><button id="hOk">Schließen</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script src="parser.js"></script>
+<script src="tesseract.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.AddrParser;
+  var MAX = 250;
+  var $ = function (s) { return document.querySelector(s); };
+  var S = {
+    letters: [], blocks: {}, nextBlock: 1,
+    tour: { start: null, end: null },
+    settings: { confirm: true, speech: false, sound: true, keep: false, sort: 'block', route: 'oddeven' }
+  };
+  var filt = { street: '', nr: '' };
+
+  /* ---------- Speichern (IndexedDB) ---------- */
+  var dbp = null, memOnly = false;
+  function openDb() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('tourliste', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function warn(t) { var w = $('#warn'); w.textContent = t; w.style.display = t ? 'block' : 'none'; }
+  function save() {
+    if (memOnly) return;
+    try {
+      dbp = dbp || openDb();
+      dbp.then(function (db) { db.transaction('kv', 'readwrite').objectStore('kv').put(JSON.stringify(S), 'state'); })
+        .catch(function () { memOnly = true; warn('Speichern auf dem Gerät nicht möglich. Bitte regelmäßig exportieren.'); });
+    } catch (e) { memOnly = true; warn('Speichern auf dem Gerät nicht möglich. Bitte regelmäßig exportieren.'); }
+  }
+  function load() {
+    return new Promise(function (res) {
+      try {
+        dbp = openDb();
+        dbp.then(function (db) {
+          var q = db.transaction('kv').objectStore('kv').get('state');
+          q.onsuccess = function () {
+            try { if (q.result) { var o = JSON.parse(q.result); for (var k in o) S[k] = o[k]; S.settings = Object.assign({ confirm: true, speech: false, sound: true, keep: false, sort: 'block', route: 'oddeven' }, S.settings); } } catch (e) {}
+            res();
+          };
+          q.onerror = function () { res(); };
+        }).catch(function () { memOnly = true; warn('Speichern auf dem Gerät nicht möglich. Bitte regelmäßig exportieren.'); res(); });
+      } catch (e) { memOnly = true; res(); }
+    });
+    }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+  /* ---------- Hilfsfunktionen ---------- */
+  var toastT;
+  function toast(t) { var e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { e.style.display = 'none'; }, 2600); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(sec) { sec = Math.max(0, Math.round(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s); }
+  function sheet(id, on) { $(id).classList.toggle('on', on); }
+  var actx = null;
+  function beep(ok) {
+    if (!S.settings.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = ok ? 880 : 220; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.15, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (ok ? 0.12 : 0.3));
+      o.start(); o.stop(actx.currentTime + (ok ? 0.13 : 0.31));
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(ok ? 40 : 120); } catch (e) {}
+  }
+  function speak(t) {
+    if (!S.settings.speech) return;
+    try { var u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  }
+
+  /* ---------- Daten ---------- */
+  function knownStreets() { return Object.keys(S.blocks).map(function (k) { return S.blocks[k].name; }); }
+  function blockFor(street) {
+    var key = P.norm(street);
+    if (!S.blocks[key]) S.blocks[key] = { n: S.nextBlock++, name: street };
+    return S.blocks[key];
+  }
+  function addLetter(a) {
+    if (S.letters.length >= MAX) { toast('Maximal ' + MAX + ' Briefe erreicht.'); return null; }
+    var b = blockFor(a.street);
+    var l = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), key: P.norm(a.street), street: b.name, nr: a.nr, plz: a.plz, city: a.city, done: false, ts: Date.now(), low: !!a.low };
+    S.letters.push(l); save(); render();
+    return { letter: l, block: b };
+  }
+  function removeLetter(id) { S.letters = S.letters.filter(function (l) { return l.id !== id; }); save(); render(); }
+
+  /* ---------- Liste ---------- */
+  function render() {
+    $('#cnt').textContent = S.letters.length + ' / ' + MAX + ' Briefe';
+    $('#cCnt').textContent = S.letters.length + ' / ' + MAX;
+    var groups = {};
+    S.letters.forEach(function (l) { (groups[l.key] = groups[l.key] || []).push(l); });
+    var keys = Object.keys(S.blocks).filter(function (k) { return groups[k] || S.settings.keep; });
+    var fs = P.norm(filt.street), fn = filt.nr.trim().toLowerCase();
+    keys = keys.filter(function (k) { return !fs || k.indexOf(fs) >= 0; });
+    var so = S.settings.sort;
+    keys.sort(function (a, b) {
+      if (so === 'az') return S.blocks[a].name.localeCompare(S.blocks[b].name, 'de');
+      if (so === 'za') return S.blocks[b].name.localeCompare(S.blocks[a].name, 'de');
+      return S.blocks[a].n - S.blocks[b].n;
+    });
+    var chips = '<div class="chips">' + keys.map(function (k) {
+      return '<a class="chip" href="#b' + S.blocks[k].n + '"><b>' + S.blocks[k].n + '</b> ' + esc(S.blocks[k].name) + ' · ' + (groups[k] ? groups[k].length : 0) + '</a>';
+    }).join('') + '</div>';
+    var tools = '<div class="tools">' +
+      '<div><label>Straße filtern</label><input id="fStreet" value="' + esc(filt.street) + '" placeholder="z. B. Muster" autocomplete="off"></div>' +
+      '<div><label>Hausnummer filtern</label><input id="fNr" value="' + esc(filt.nr) + '" placeholder="z. B. 12" inputmode="numeric" autocomplete="off"></div>' +
+      '<div><label>Straßen sortieren</label><select id="sSort"><option value="block">Nach Blocknummer</option><option value="az">A bis Z</option><option value="za">Z bis A</option></select></div>' +
+      '<div><label>Hausnummern</label><select id="sRoute"><option value="oddeven">Ungerade auf, gerade ab</option><option value="evenodd">Gerade auf, ungerade ab</option><option value="asc">Aufsteigend</option></select></div>' +
+      '</div>';
+    var body = keys.map(function (k) {
+      var list = groups[k] || [];
+      var shown = fn ? list.filter(function (l) { return String(l.nr).toLowerCase().indexOf(fn) === 0; }) : list;
+      shown = P.sortNumbers(shown, S.settings.route, function (l) { return l.nr; });
+      var done = list.filter(function (l) { return l.done; }).length;
+      if (fn && !shown.length) return '';
+      return '<details class="blk" id="b' + S.blocks[k].n + '" open><summary><span class="nr">' + S.blocks[k].n + '</span><span class="sum">' + esc(S.blocks[k].name) + '<br><small>' + list.length + ' Briefe, ' + done + ' erledigt</small></span></summary>' +
+        shown.map(function (l) {
+          return '<div class="row' + (l.done ? ' done' : '') + (l.low ? ' low' : '') + '" data-id="' + l.id + '"><input type="checkbox" class="ck"' + (l.done ? ' checked' : '') + '><div class="a edit"><b>' + esc(l.nr) + '</b><div>' + esc(l.plz) + ' ' + esc(l.city) + '</div></div><button class="x" aria-label="Löschen">✕</button></div>';
+        }).join('') + '</details>';
+    }).join('');
+    var m = $('#main');
+    var keepFocus = document.activeElement && document.activeElement.id;
+    var pos = keepFocus ? document.activeElement.selectionStart : null;
+    m.innerHTML = chips + tools + (body || '<div class="empty">Noch keine Briefe.<br>Tippe auf „Kamera“ und halte einen Brief davor.</div>');
+    $('#sSort').value = S.settings.sort; $('#sRoute').value = S.settings.route;
+    if (keepFocus === 'fStreet' || keepFocus === 'fNr') { var e = $('#' + keepFocus); e.focus(); try { e.setSelectionRange(pos, pos); } catch (x) {} }
+  }
+  $('#main').addEventListener('input', function (e) {
+    if (e.target.id === 'fStreet') { filt.street = e.target.value; render(); }
+    if (e.target.id === 'fNr') { filt.nr = e.target.value; render(); }
+  });
+  $('#main').addEventListener('change', function (e) {
+    if (e.target.id === 'sSort') { S.settings.sort = e.target.value; save(); render(); }
+    if (e.target.id === 'sRoute') { S.settings.route = e.target.value; save(); render(); }
+    if (e.target.classList.contains('ck')) {
+      var id = e.target.closest('.row').dataset.id;
+      S.letters.forEach(function (l) { if (l.id === id) l.done = e.target.checked; }); save(); render();
+    }
+  });
+  $('#main').addEventListener('click', function (e) {
+    var row = e.target.closest('.row'); if (!row) return;
+    var id = row.dataset.id;
+    if (e.target.classList.contains('x')) { if (confirm('Diesen Eintrag löschen?')) removeLetter(id); }
+    else if (e.target.closest('.edit')) {
+      var l = S.letters.filter(function (x) { return x.id === id; })[0];
+      if (l) openReview({ street: l.street, nr: l.nr, plz: l.plz, city: l.city }, { edit: id });
+    }
+  });
+
+  /* ---------- Prüfen / Manuell / Bearbeiten ---------- */
+  var rv = null;
+  function openReview(a, opt) {
+    rv = { opt: opt || {} };
+    $('#rvTitle').textContent = rv.opt.edit ? 'Eintrag ändern' : (rv.opt.manual ? 'Adresse eintragen' : 'Adresse prüfen');
+    $('#rvStreet').value = a.street || ''; $('#rvNr').value = a.nr || ''; $('#rvPlz').value = a.plz || ''; $('#rvCity').value = a.city || '';
+    $('#rvDelRow').style.display = rv.opt.edit ? 'flex' : 'none';
+    $('#rvNo').textContent = rv.opt.edit ? 'Abbrechen' : 'Verwerfen';
+    sheet('#shReview', true);
+  }
+  function closeReview() { sheet('#shReview', false); var cb = rv && rv.opt.after; rv = null; if (cb) cb(); }
+  $('#rvYes').onclick = function () {
+    var a = { street: $('#rvStreet').value.trim(), nr: $('#rvNr').value.trim().replace(/\s+/g, ''), plz: $('#rvPlz').value.trim(), city: $('#rvCity').value.trim() };
+    if (!a.street || !a.nr || !/^\d{5}$/.test(a.plz) || !a.city) { toast('Bitte Straße, Hausnummer, 5-stellige PLZ und Ort ausfüllen.'); return; }
+    var kn = P.matchKnown(a.street, knownStreets()); if (kn) a.street = kn;
+    if (rv.opt.edit) {
+      S.letters.forEach(function (l) { if (l.id === rv.opt.edit) { var b = blockFor(a.street); l.key = P.norm(a.street); l.street = b.name; l.nr = a.nr; l.plz = a.plz; l.city = a.city; l.low = false; } });
+      save(); render(); closeReview();
+    } else {
+      var r = addLetter(a);
+      if (r) { announce(r); cam.lastKey = rv.opt.key || P.addrKey(a); cam.lastId = r.letter.id; }
+      closeReview();
+    }
+  };
+  $('#rvNo').onclick = function () { if (rv && rv.opt.key) cam.lastKey = rv.opt.key; closeReview(); };
+  $('#rvDel').onclick = function () { if (confirm('Diesen Eintrag löschen?')) { removeLetter(rv.opt.edit); closeReview(); } };
+  $('#bAdd').onclick = function () { openReview({}, { manual: true }); };
+
+  /* ---------- Tour: Start / Stopp / Zeit ---------- */
+  function running() { return S.tour.start && !S.tour.end; }
+  function tick() {
+    var sec = 0;
+    if (S.tour.start) sec = ((S.tour.end || Date.now()) - S.tour.start) / 1000;
+    $('#clock').textContent = fmt(sec);
+    var b = $('#bStart'); b.textContent = running() ? 'Stopp' : 'Start'; b.className = running() ? 'run' : '';
+  }
+  setInterval(tick, 1000);
+  $('#bStart').onclick = function () {
+    if (running()) { S.tour.end = Date.now(); save(); tick(); showStats(true); }
+    else { S.tour.start = Date.now(); S.tour.end = null; save(); tick(); }
+  };
+  function stats() {
+    var sec = S.tour.start ? ((S.tour.end || Date.now()) - S.tour.start) / 1000 : 0;
+    var n = S.letters.length, streets = {}; S.letters.forEach(function (l) { streets[l.key] = 1; });
+    var done = S.letters.filter(function (l) { return l.done; }).length;
+    return { sec: sec, n: n, streets: Object.keys(streets).length, done: done, per: n ? sec / n : 0 };
+  }
+  function showStats(fin) {
+    var s = stats();
+    $('#stTitle').textContent = fin ? 'Tour beendet' : 'Statistik';
+    $('#stBody').innerHTML = '<span>Dauer</span><b>' + fmt(s.sec) + '</b><span>Briefe</span><b>' + s.n + '</b><span>Straßen</span><b>' + s.streets + '</b><span>Erledigt</span><b>' + s.done + ' von ' + s.n + '</b><span>Zeit pro Brief</span><b>' + (s.n ? fmt(s.per) : '–') + '</b>';
+    sheet('#shMenu', false); sheet('#shStats', true);
+  }
+
+  /* ---------- Menü ---------- */
+  $('#bMenu').onclick = function () { sheet('#shMenu', true); };
+  $('#mClose').onclick = function () { sheet('#shMenu', false); };
+  $('#mStats').onclick = function () { showStats(false); };
+  $('#stOk').onclick = function () { sheet('#shStats', false); };
+  $('#mHelp').onclick = function () { sheet('#shMenu', false); sheet('#shHelp', true); };
+  $('#hOk').onclick = function () { sheet('#shHelp', false); };
+  $('#mSet').onclick = function () {
+    $('#sConfirm').checked = S.settings.confirm; $('#sSpeech').checked = S.settings.speech; $('#sSound').checked = S.settings.sound; $('#sKeep').checked = S.settings.keep;
+    sheet('#shMenu', false); sheet('#shSet', true);
+  };
+  $('#sOk').onclick = function () {
+    S.settings.confirm = $('#sConfirm').checked; S.settings.speech = $('#sSpeech').checked; S.settings.sound = $('#sSound').checked; S.settings.keep = $('#sKeep').checked;
+    save(); sheet('#shSet', false); render();
+  };
+  function clearTour() {
+    if (!confirm('Alle Briefe dieser Tour löschen? Das kann nicht rückgängig gemacht werden. Vorher exportieren?')) return;
+    S.letters = []; S.tour = { start: null, end: null };
+    if (!S.settings.keep) { S.blocks = {}; S.nextBlock = 1; }
+    cam.lastKey = null; save(); render(); tick(); sheet('#shMenu', false); sheet('#shStats', false); toast('Tour gelöscht.');
+  }
+  $('#mClear').onclick = clearTour; $('#stClear').onclick = clearTour;
+  function exportCsv() {
+    var rows = [['Block', 'Strasse', 'Hausnummer', 'PLZ', 'Ort', 'Erledigt']];
+    var byBlock = S.letters.slice().sort(function (a, b) { return S.blocks[a.key].n - S.blocks[b.key].n || P.cmpNr(a.nr, b.nr); });
+    byBlock.forEach(function (l) { rows.push([S.blocks[l.key].n, l.street, l.nr, l.plz, l.city, l.done ? 'ja' : 'nein']); });
+    var s = stats();
+    rows.push([]); rows.push(['Dauer', fmt(s.sec)]); rows.push(['Briefe', s.n]); rows.push(['Strassen', s.streets]); rows.push(['Sekunden pro Brief', Math.round(s.per)]);
+    var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
+    var d = new Date(), name = 'tour-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.csv';
+    var file;
+    try { file = new File([csv], name, { type: 'text/csv' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).catch(function () {});
+    } else {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
+    }
+  }
+  $('#mExport').onclick = exportCsv; $('#stExport').onclick = exportCsv;
+
+  /* ---------- Kamera und Texterkennung ---------- */
+  var cam = { on: false, stream: null, auto: true, worker: null, lastKey: null, lastId: null, pendKey: null, pendN: 0, paused: false, force: false, wl: null };
+  var vid = $('#vid');
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function setStat(t) { $('#stat').textContent = t; }
+  function frameClass(c) { var f = $('#frame'); f.className = c || ''; if (c) setTimeout(function () { f.className = ''; }, 500); }
+
+  function ensureWorker() {
+    if (cam.worker) return Promise.resolve(cam.worker);
+    setStat('Texterkennung wird geladen …');
+    var base = new URL('./', location.href).href.replace(/\/$/, '');
+    return Tesseract.createWorker('deu', 1, {
+      workerPath: base + '/worker.min.js', corePath: base, langPath: base, workerBlobURL: false, cacheMethod: 'none', gzip: true
+    }).then(function (w) {
+      return w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }).then(function () { cam.worker = w; return w; });
+    });
+  }
+
+  function openCam() {
+    cam.on = true; cam.paused = false; cam.lastKey = null; cam.pendKey = null; cam.pendN = 0;
+    $('#cam').classList.add('on'); render();
+    setStat('Kamera wird gestartet …');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then(function (st) {
+        cam.stream = st; vid.srcObject = st; return vid.play();
+      })
+      .then(function () { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { cam.wl = w; }).catch(function () {}); } catch (e) {} return ensureWorker(); })
+      .then(function () { setStat('Brief vor die Kamera halten'); loop(); })
+      .catch(function (err) {
+        var denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+        setStat(denied ? 'Kein Zugriff auf die Kamera. In den iPhone-Einstellungen unter Safari bzw. dieser App die Kamera erlauben. Du kannst auch „Manuell“ nutzen.' : 'Kamera oder Texterkennung konnte nicht gestartet werden. Beim ersten Start wird Internet gebraucht. Mit „Manuell“ geht es trotzdem weiter.');
+      });
+  }
+  function closeCam() {
+    cam.on = false;
+    try { if (cam.stream) cam.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    try { if (cam.wl) cam.wl.release(); } catch (e) {}
+    cam.stream = null; vid.srcObject = null; $('#cam').classList.remove('on'); render();
+  }
+  $('#bCam').onclick = openCam;
+  $('#cClose').onclick = closeCam;
+  $('#cAuto').onclick = function () { cam.auto = !cam.auto; this.textContent = 'Auto: ' + (cam.auto ? 'an' : 'aus'); this.className = cam.auto ? 'on' : ''; };
+  $('#cNow').onclick = function () { cam.force = true; };
+  $('#cMan').onclick = function () { cam.paused = true; openReview({}, { manual: true, after: function () { cam.paused = false; } }); };
+  $('#cUndo').onclick = function () {
+    if (!cam.lastId) { toast('Nichts zum Zurücknehmen.'); return; }
+    removeLetter(cam.lastId); cam.lastId = null; cam.lastKey = null; toast('Letzten Brief zurückgenommen.');
+  };
+
+  var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  function grab() {
+    var w = vid.videoWidth, h = vid.videoHeight; if (!w || !h) return null;
+    // nur den Bereich im Rahmen auswerten
+    var sx = w * 0.06, sy = h * 0.24, sw = w * 0.88, sh = h * 0.46;
+    var scale = Math.min(1, 1400 / sw);
+    cv.width = Math.round(sw * scale); cv.height = Math.round(sh * scale);
+    cx.drawImage(vid, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+    var img = cx.getImageData(0, 0, cv.width, cv.height), d = img.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var g = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+      g = (g - 128) * 1.35 + 128; g = g < 0 ? 0 : g > 255 ? 255 : g;
+      d[i] = d[i + 1] = d[i + 2] = g;
+    }
+    cx.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  function announce(r) {
+    $('#fB').textContent = 'Block ' + r.block.n;
+    $('#fS').textContent = r.block.name + ' ' + r.letter.nr;
+    var f = $('#flash'); f.classList.add('on'); clearTimeout(announce.t); announce.t = setTimeout(function () { f.classList.remove('on'); }, 1300);
+    frameClass('ok'); beep(true); speak('Block ' + r.block.n);
+  }
+
+  function handle(a, force) {
+    var key = P.addrKey(a);
+    if (!force) {
+      if (key === cam.lastKey) { setStat('Schon gespeichert. Nächsten Brief vorhalten.'); return; }  // derselbe Brief noch im Bild
+      var need = a.known ? 1 : 2;                       // unbekannte Straße: zweimal gleich gelesen
+      if (key === cam.pendKey) cam.pendN++; else { cam.pendKey = key; cam.pendN = 1; }
+      if (cam.pendN < need) { setStat('Gelesen: ' + a.street + ' ' + a.nr + ' – bitte kurz ruhig halten'); return; }
+    }
+    cam.pendKey = null; cam.pendN = 0;
+    if (S.settings.confirm) {
+      cam.paused = true;
+      openReview(a, { key: key, after: function () { cam.paused = false; } });
+      return;
+    }
+    var r = addLetter(a);
+    if (r) { cam.lastKey = key; cam.lastId = r.letter.id; announce(r); setStat('Gespeichert: ' + a.street + ' ' + a.nr + ' · ' + a.plz + ' ' + a.city); }
+  }
+
+  function scanOnce() {
+    var c = grab(); if (!c) return sleep(200);
+    var force = cam.force; cam.force = false;
+    return cam.worker.recognize(c).then(function (res) {
+      var a = P.parse(res.data.text, knownStreets());
+      if (!a) {
+        cam.lastKey = null; cam.pendKey = null; cam.pendN = 0;      // Brief weggenommen: nächster darf gespeichert werden
+        setStat(force ? 'Keine Adresse erkannt. Näher ran, mehr Licht, oder „Manuell“.' : 'Brief vor die Kamera halten');
+        if (force) { frameClass('err'); beep(false); }
+        return;
+      }
+      if (res.data.confidence < 45 && !force) { setStat('Schlecht lesbar, bitte ruhig halten'); return; }
+      a.low = res.data.confidence < 65;
+      handle(a, force);
+    }).catch(function () { setStat('Lesefehler. Bitte erneut versuchen.'); return sleep(500); });
+  }
+  function loop() {
+    if (!cam.on) return;
+    var go = (cam.auto || cam.force) && !cam.paused && cam.worker && vid.readyState >= 2;
+    (go ? scanOnce() : sleep(150)).then(function () { setTimeout(loop, 60); });
+  }
+
+  /* ---------- Start ---------- */
+  load().then(function () { render(); tick(); });
+  if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+})();
+</script>
+</body>
+</html>
