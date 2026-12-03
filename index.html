@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Tourliste</title>
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('tl-theme')||'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
 <style>
 :root{--bg:#f3f5f5;--card:#fff;--ink:#14282a;--mut:#5d7274;--pri:#0f6b6e;--pri2:#0b5256;--ok:#1b8a4b;--bad:#c0392b;--line:#d9e1e1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -117,6 +118,35 @@ footer .cam{flex:1}
 #rDone:active{background:#14693a}
 #rAll{display:none;text-align:center;padding:30px 12px}
 #rAll h1{font-size:34px;margin:0 0 6px;color:var(--ok)}
+#voice{padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.vtop{display:flex;gap:12px;align-items:center}
+#vMic{width:84px;height:84px;border-radius:50%;font-size:36px;padding:0;flex:0 0 auto}
+#vMic.on{background:var(--bad);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(192,57,43,.25)}}
+.vinfo{flex:1;min-width:0}
+#vHeard{font-size:21px;font-weight:700;min-height:28px;line-height:1.2}
+#vHint{font-size:13px;color:var(--mut);margin-top:2px}
+#vStreet{margin-top:6px;font-size:15px;padding:7px 10px}
+.vin{display:flex;gap:8px;margin-top:8px}.vin input{flex:1}.vin button{padding:10px 14px}
+#vNew{display:none;margin-top:8px}#vNew button{width:100%;background:#d68910}
+#bTheme{min-width:0;padding:10px 12px;font-size:20px;line-height:1}
+.rt{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--card)}
+.rh{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.rh b{flex:1;min-width:0}.rh small{color:var(--mut)}
+.rh button{padding:6px 11px;font-size:18px}
+.rt details{padding:0 10px 10px}.rt summary{color:var(--pri);font-size:15px;padding:2px 0 6px}
+.rt label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+.rt textarea{width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
+#rRev{padding:2px 9px;font-size:15px;margin-left:6px;vertical-align:middle}
+html[data-theme=dark]{--bg:#0e1415;--card:#162022;--ink:#e2eced;--mut:#93a8a9;--pri:#22908f;--pri2:#1a7372;--ok:#23955a;--bad:#c94a3a;--line:#283739}
+html[data-theme=dark] button.sec,html[data-theme=dark] .cn{background:#243235;color:var(--ink)}
+html[data-theme=dark] input,html[data-theme=dark] select{background:#0f1819;color:var(--ink)}
+html[data-theme=dark] footer,html[data-theme=dark] #rBtns{background:#111a1b}
+html[data-theme=dark] .sheet .box{background:#162022}
+html[data-theme=dark] header button{background:#e2eced}
+html[data-theme=dark] .row.low{background:#3a3214}
+html[data-theme=dark] #rChips button{background:#162022}
+html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-color:#1f4d39}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#14282af0;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;display:none;max-width:90%;text-align:center}
 </style>
 </head>
@@ -124,12 +154,25 @@ footer .cam{flex:1}
 <header>
   <button id="bStart" class="run-btn">Start</button>
   <div class="t"><b id="clock">00:00</b><span id="cnt">0 / 250 Briefe</span></div>
+  <button id="bTheme" aria-label="Hell oder dunkel">☀</button>
   <button id="bMenu">Menü</button>
 </header>
 <div id="warn" role="button"></div>
+<div id="voice">
+  <div class="vtop">
+    <button id="vMic" aria-label="Sprechen">🎤</button>
+    <div class="vinfo">
+      <div id="vHeard">Tippen und sprechen</div>
+      <div id="vHint">z. B. „Lindenallee 9“, dann nur „11“, „13“ …</div>
+      <select id="vStreet" aria-label="Aktuelle Straße"></select>
+    </div>
+  </div>
+  <div id="vNew"><button id="vNewBt"></button></div>
+  <div class="vin"><input id="vText" placeholder="oder eintippen: Lindenallee 9" enterkeyhint="send" autocomplete="off"><button id="vSend">OK</button></div>
+</div>
 <main id="main"></main>
 <footer>
-  <button class="cam big" id="bCam">Kamera</button>
+  <button class="sec big" id="bUndo">↶ Zurück</button>
   <button class="cam big" id="bRun" style="background:var(--ok)">Austragen</button>
   <button class="sec big" id="bAdd" aria-label="Manuell hinzufügen">+</button>
 </footer>
@@ -205,6 +248,8 @@ footer .cam{flex:1}
 <div class="sheet" id="shMenu"><div class="box">
   <h2>Menü</h2>
   <div class="btns" style="flex-direction:column">
+    <button class="sec" id="mRoute">Route bearbeiten</button>
+    <button class="sec" id="bCam">Kamera (Scannen)</button>
     <button class="sec" id="mStats">Statistik anzeigen</button>
     <button class="sec" id="mExport">Liste exportieren (Sicherung)</button>
     <button class="sec" id="mSet">Einstellungen</button>
@@ -212,7 +257,7 @@ footer .cam{flex:1}
     <button class="sec" id="mHelp">Hilfe</button>
     <button class="bad" id="mClear">Neue Tour (alles löschen)</button>
     <button class="sec" id="mClose">Schließen</button>
-    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 3 · Stand 2</div>
+    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 4</div>
   </div>
 </div></div>
 
@@ -229,6 +274,7 @@ footer .cam{flex:1}
   <div class="set"><div>Lesetempo<small>Schnell: kleineres Bild, bei Problemen automatisch genauer. Genau: immer groß.</small></div>
     <select id="sTempo" style="width:auto"><option value="fast">Schnell</option><option value="exact">Genau</option></select></div>
   <div class="set"><div>Doppelt lesen<small>Zwei Lesevorgänge gleichzeitig. Schneller, mehr Akku. Wirkt nach Neustart der App.</small></div><input type="checkbox" id="sPool"></div>
+  <div class="set"><div>Sperrbildschirm (Test)<small>Beim Austragen steht die nächste Adresse wie ein Musiktitel am Sperrbildschirm. Weiter-Taste = Erledigt, Zurück-Taste = Rückgängig. Spielt dafür stilles Audio.</small></div><input type="checkbox" id="sLock"></div>
   <div class="set"><div>Block ansagen<small>Spricht „Block 3“ nach jedem Scan.</small></div><input type="checkbox" id="sSpeech"></div>
   <div class="set"><div>Signalton<small>Kurzer Ton bei Erfolg.</small></div><input type="checkbox" id="sSound"></div>
     <div class="btns"><button id="sOk">Fertig</button></div>
@@ -240,11 +286,19 @@ footer .cam{flex:1}
   <div id="bkList"></div>
   <input type="file" id="impFile" accept=".json,application/json" style="display:none">
   <div class="btns" style="flex-direction:column">
-    <button class="sec" id="bkExport">Adressbuch sichern (Datei)</button>
-    <button class="sec" id="bkImport">Adressbuch laden (Datei)</button>
+    <button class="sec" id="bkExport">Adressbuch und Route sichern (Datei)</button>
+    <button class="sec" id="bkImport">Adressbuch und Route laden (Datei)</button>
     <button class="bad" id="bkReset">Gelerntes zurücksetzen</button>
     <button id="bkClose">Schließen</button>
   </div>
+</div></div>
+
+<div class="sheet" id="shRoute"><div class="box">
+  <h2>Route bearbeiten</h2>
+  <p style="margin-top:0;color:var(--mut);font-size:14px">Straßen in Laufreihenfolge. Mit ↑ ↓ verschieben. Unter „Bearbeiten“ die Hausnummern und die Reihenfolge je Straße.</p>
+  <div id="rtList"></div>
+  <div class="vin"><input id="rtNew" placeholder="Neue Straße, z. B. Gartenweg" autocomplete="off"><button id="rtAdd">Hinzufügen</button></div>
+  <div class="btns"><button id="rtClose">Fertig</button></div>
 </div></div>
 
 <div class="sheet" id="shStats"><div class="box">
@@ -256,8 +310,11 @@ footer .cam{flex:1}
 
 <div class="sheet" id="shHelp"><div class="box">
   <h2>So geht's</h2>
-  <p><b>1.</b> Start tippen, dann Kamera.<br><b>2.</b> Brief vor die Kamera halten. Die App speichert nur Straße und Hausnummer. Name, Firma, PLZ und Ort werden nie gespeichert.<br><b>3.</b> Die App zeigt groß, zu welchem Block (Straße) der Brief gehört. Stimmt es nicht, tippe „Ändern“. Dann den nächsten Brief.<br><b>4.</b> Klappt das Lesen nicht: „Jetzt lesen“ tippen oder „Manuell“ eintragen.<br><b>5.</b> Am Ende Stopp tippen: Statistik, Export, Löschen.</p>
-  <p style="color:#5d7274;font-size:14px">Alle Daten bleiben auf diesem Gerät. Bitte zum Testen nur erfundene Adressen verwenden.</p>
+  <p><b>Route einmal anlegen:</b> Menü, „Route bearbeiten“. Straßen in Laufreihenfolge und je Straße die Hausnummern (z. B. „1-40, 42a“). Oder beim ersten Mal die Briefe in Laufreihenfolge einsprechen, dann merkt sich die App diese Reihenfolge.</p>
+  <p><b>Jeden Tag:</b> Mikrofon tippen und sprechen: „Lindenallee 9“. Danach reichen Nummern: „11“, „13“. „12, zwei Briefe“ für zwei Briefe. „zurück“ nimmt den letzten Eintrag weg. Geht Sprache nicht, ins Feld tippen.</p>
+  <p><b>Austragen:</b> grüner Knopf. „Erledigt“ springt zur nächsten Hausnummer in deiner Route.</p>
+  <p><b>Neue Tour:</b> Menü. Die Briefe werden gelöscht, die Route bleibt.</p>
+  <p style="color:var(--mut);font-size:14px">Die Kamera ist im Menü. Alle Daten bleiben auf diesem Gerät.</p>
   <div class="btns"><button id="hOk">Schließen</button></div>
 </div></div>
 
@@ -272,8 +329,8 @@ footer .cam{flex:1}
   var MAX = 250;
   var BLANK = 25;                 // Schärfe-Kennzahl unter diesem Wert: leeres Bild
   var $ = function (s) { return document.querySelector(s); };
-  var DEF = { confirmMode: 'banner', dup: 'ask', speech: false, sound: true, keep: false, sort: 'block', route: 'oddeven', pool: true, quality: 'high', tempo: 'fast', camId: '' };
-  var S = { letters: [], blocks: {}, nextBlock: 1, tour: { start: null, end: null }, expected: null, nrs: null, alias: null, settings: Object.assign({}, DEF) };
+  var DEF = { confirmMode: 'banner', dup: 'ask', speech: false, sound: true, keep: false, sort: 'block', route: 'oddeven', pool: true, quality: 'high', tempo: 'fast', camId: '', lock: false, theme: 'dark' };
+  var S = { letters: [], blocks: {}, nextBlock: 1, tour: { start: null, end: null }, expected: null, nrs: null, alias: null, route: null, cur: null, settings: Object.assign({}, DEF) };
   var filt = { street: '', nr: '' };
   var hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 
@@ -290,6 +347,7 @@ footer .cam{flex:1}
   function warn(t, upd) { var w = $('#warn'); w.textContent = t; w.className = upd ? 'upd' : ''; w.style.display = t ? 'block' : 'none'; }
   $('#warn').onclick = function () { if ($('#warn').className === 'upd') location.reload(); };
   function save() {
+    try { syncRoute(); } catch (e) {}
     if (memOnly) return;
     try {
       dbp = dbp || openDb();
@@ -314,6 +372,7 @@ footer .cam{flex:1}
     if (!S.alias || typeof S.alias !== 'object') S.alias = {};
     S.alias.street = S.alias.street || {}; S.alias.nr = S.alias.nr || {};
     if (!S.nrs || typeof S.nrs !== 'object') { S.nrs = {}; S.letters.forEach(function (l) { bookAdd(l.street, l.nr, l.count); }); }
+    ensureRoute(S.settings.route);
   }
   function load() {
     return new Promise(function (res) {
@@ -360,10 +419,68 @@ footer .cam{flex:1}
   /* ---------- Daten ---------- */
   function total() { return S.letters.reduce(function (n, l) { return n + l.count; }, 0); }
   function knownStreets() { return Object.keys(S.blocks).map(function (k) { return S.blocks[k].name; }); }
-  function blockFor(street) {
+  function blockFor(street, fixed) {
     var key = P.norm(street);
-    if (!S.blocks[key]) S.blocks[key] = { n: S.nextBlock++, name: street };
+    if (!S.blocks[key]) { S.blocks[key] = { n: 0, name: street }; S.route.order.push(key); renumber(); }
+    var st = rst(key); if (fixed) st.fixed = true;
     return S.blocks[key];
+  }
+
+  /* ---------- Feste Route ---------- */
+  // S.route = { order: [Straßen-Schlüssel], st: { key: { mode, rev, nrs: [Laufreihenfolge], learn, fixed, auto: {nr: 1} } } }
+  function rst(key) {
+    S.route.st[key] = S.route.st[key] || { mode: 'route', rev: false, nrs: [], learn: true, fixed: false, auto: {} };
+    return S.route.st[key];
+  }
+  function renumber() {
+    S.route.order = S.route.order.filter(function (k, i, a) { return S.blocks[k] && a.indexOf(k) === i; });
+    Object.keys(S.blocks).forEach(function (k) { if (S.route.order.indexOf(k) < 0) S.route.order.push(k); });
+    S.route.order.forEach(function (k, i) { S.blocks[k].n = i + 1; });
+  }
+  function ensureRoute(sortMode) {
+    if (!S.route || typeof S.route !== 'object' || !S.route.order) {
+      S.route = { order: Object.keys(S.blocks).sort(function (a, b) { return (S.blocks[a].n || 0) - (S.blocks[b].n || 0); }), st: {} };
+    }
+    S.route.st = S.route.st || {};
+    renumber();
+    S.route.order.forEach(function (k) {
+      if (S.route.st[k]) return;
+      var st = rst(k); st.learn = false; st.fixed = true;
+      st.nrs = P.sortNumbers(Object.keys(S.nrs[k] || {}), sortMode || 'oddeven');
+    });
+  }
+  // neue Hausnummer in die Route: beim Lernen hinten anhängen, sonst neben die Nachbarnummer derselben Seite
+  function routeAddNr(key, nr) {
+    var st = rst(key), n = String(nr).toLowerCase();
+    if (st.nrs.indexOf(n) >= 0) return;
+    st.auto[n] = 1;
+    if (st.learn || !st.nrs.length) { st.nrs.push(n); return; }
+    var v = P.nrParts(n), best = -1, bestV = -1;
+    st.nrs.forEach(function (x, i) { var w = P.nrParts(x); if (w.n % 2 === v.n % 2 && P.cmpNr(x, n) < 0 && w.n >= bestV) { best = i; bestV = w.n; } });
+    if (best >= 0) { st.nrs.splice(best + 1, 0, n); return; }
+    var first = st.nrs.findIndex(function (x) { return P.nrParts(x).n % 2 === v.n % 2; });
+    if (first >= 0) st.nrs.splice(first, 0, n); else st.nrs.push(n);
+  }
+  function syncRoute() {          // Route und Briefe abgleichen: neue Nummern rein, falsch gelesene wieder raus
+    S.letters.forEach(function (l) { routeAddNr(l.key, l.nr); });
+    Object.keys(S.route.st).forEach(function (k) {
+      var st = S.route.st[k], book = S.nrs[k] || {};
+      st.nrs = st.nrs.filter(function (n) { if (st.auto[n] && !book[n]) { delete st.auto[n]; return false; } return true; });
+    });
+  }
+  function routeOrder(key, items, getNr) {
+    var g = getNr || function (x) { return x; }, st = S.route.st[key];
+    if (!st) return P.sortNumbers(items, 'asc', g);
+    var out;
+    if (st.mode === 'route') {
+      var idx = {}; st.nrs.forEach(function (n, i) { idx[n] = i; });
+      out = items.slice().sort(function (a, b) {
+        var x = idx[String(g(a)).toLowerCase()], y = idx[String(g(b)).toLowerCase()];
+        x = x === undefined ? 1e6 + P.nrParts(g(a)).n : x; y = y === undefined ? 1e6 + P.nrParts(g(b)).n : y;
+        return x - y;
+      });
+    } else out = P.sortNumbers(items, st.mode, g);
+    return st.rev ? out.reverse() : out;
   }
   function findLetter(a) {
     var key = P.norm(a.street), nr = String(a.nr).toLowerCase();
@@ -409,7 +526,10 @@ footer .cam{flex:1}
   }
   function pruneBlocks() {       // Straßen, die nie wirklich vorkamen (falsch gelesen und gelöscht), wieder entfernen
     var has = {}; S.letters.forEach(function (l) { has[l.key] = 1; });
-    Object.keys(S.blocks).forEach(function (k) { if (!has[k] && !S.nrs[k]) delete S.blocks[k]; });
+    Object.keys(S.blocks).forEach(function (k) {
+      if (!has[k] && !S.nrs[k] && !(S.route.st[k] && S.route.st[k].fixed)) { delete S.blocks[k]; delete S.route.st[k]; }
+    });
+    renumber();
   }
   // Straße und Nummer aus dem Gelesenen bestimmen: gelernte Schreibweise, bekannte Straße, Vorschlag bei unsicherer Nummer
   function resolveAddr(a) {
@@ -464,13 +584,13 @@ footer .cam{flex:1}
     var tools = '<div class="tools">' +
       '<div><label>Straße filtern</label><input id="fStreet" value="' + esc(filt.street) + '" placeholder="z. B. Muster" autocomplete="off"></div>' +
       '<div><label>Hausnummer filtern</label><input id="fNr" value="' + esc(filt.nr) + '" placeholder="z. B. 12" inputmode="numeric" autocomplete="off"></div>' +
-      '<div><label>Straßen sortieren</label><select id="sSort"><option value="block">Nach Blocknummer</option><option value="az">A bis Z</option><option value="za">Z bis A</option></select></div>' +
-      '<div><label>Hausnummern</label><select id="sRoute"><option value="oddeven">Ungerade auf, gerade ab</option><option value="evenodd">Gerade auf, ungerade ab</option><option value="asc">Aufsteigend</option></select></div>' +
+      '<div><label>Straßen sortieren</label><select id="sSort"><option value="block">Wie Route</option><option value="az">A bis Z</option><option value="za">Z bis A</option></select></div>' +
+      '<div><label>Laufweg</label><button class="sec" id="tRoute" style="width:100%;padding:10px">Route bearbeiten</button></div>' +
       '</div>';
     var body = keys.map(function (k) {
       var list = groups[k] || [];
       var shown = fn ? list.filter(function (l) { return String(l.nr).toLowerCase().indexOf(fn) === 0; }) : list;
-      shown = P.sortNumbers(shown, S.settings.route, function (l) { return l.nr; });
+      shown = routeOrder(k, shown, function (l) { return l.nr; });
       if (fn && !shown.length) return '';
       return '<details class="blk" id="b' + S.blocks[k].n + '" open><summary><span class="nr">' + S.blocks[k].n + '</span><span class="sum">' + esc(S.blocks[k].name) + '<br><small>' + sum(list, function () { return true; }) + ' Briefe, ' + sum(list, function (l) { return l.done; }) + ' erledigt</small></span></summary>' +
         shown.map(function (l) {
@@ -480,8 +600,9 @@ footer .cam{flex:1}
     var m = $('#main');
     var keepFocus = document.activeElement && document.activeElement.id;
     var pos = keepFocus ? document.activeElement.selectionStart : null;
-    m.innerHTML = chips + tools + (body || '<div class="empty">Noch keine Briefe.<br>Tippe auf „Kamera“ und halte einen Brief davor.</div>');
-    $('#sSort').value = S.settings.sort; $('#sRoute').value = S.settings.route;
+    m.innerHTML = chips + tools + (body || '<div class="empty">Noch keine Briefe.<br>Tippe aufs Mikrofon und sag zum Beispiel „Lindenallee 9“.</div>');
+    $('#sSort').value = S.settings.sort;
+    if (typeof renderStreetSel === 'function' && document.activeElement !== $('#vStreet')) renderStreetSel();
     if (keepFocus === 'fStreet' || keepFocus === 'fNr') { var e = $('#' + keepFocus); e.focus(); try { e.setSelectionRange(pos, pos); } catch (x) {} }
   }
   $('#main').addEventListener('input', function (e) {
@@ -490,13 +611,13 @@ footer .cam{flex:1}
   });
   $('#main').addEventListener('change', function (e) {
     if (e.target.id === 'sSort') { S.settings.sort = e.target.value; save(); render(); }
-    if (e.target.id === 'sRoute') { S.settings.route = e.target.value; save(); render(); }
     if (e.target.classList.contains('ck')) {
       var id = e.target.closest('.row').dataset.id;
       S.letters.forEach(function (l) { if (l.id === id) l.done = e.target.checked; }); save(); render();
     }
   });
   $('#main').addEventListener('click', function (e) {
+    if (e.target.id === 'tRoute') { openRoute(); return; }
     var row = e.target.closest('.row'); if (!row) return;
     var id = row.dataset.id;
     if (e.target.classList.contains('x')) { if (confirm('Diesen Eintrag löschen?')) removeLetter(id); }
@@ -558,6 +679,7 @@ footer .cam{flex:1}
   function finish(r, bumped, key, hint) {
     if (!r) return;
     cam.lastKey = key; cam.minSeq = cam.seq; cam.undo = { id: r.letter.id, bumped: bumped };
+    V.undo.push({ id: r.letter.id, bumped: bumped });
     cam.hint = hint && !bumped ? { id: r.letter.id, nr: hint } : null;
     announce(r);
   }
@@ -616,7 +738,7 @@ footer .cam{flex:1}
   $('#mSet').onclick = function () {
     var st = S.settings;
     $('#sConfirm').value = st.confirmMode; $('#sDup').value = st.dup; $('#sQual').value = st.quality; $('#sTempo').value = st.tempo;
-    $('#sPool').checked = st.pool; $('#sSpeech').checked = st.speech; $('#sSound').checked = st.sound;
+    $('#sPool').checked = st.pool; $('#sSpeech').checked = st.speech; $('#sSound').checked = st.sound; $('#sLock').checked = st.lock;
     var sc = $('#sCam'); sc.innerHTML = '<option value="">Automatisch</option>' + cam.devices.map(function (d, i) { return '<option value="' + esc(d.deviceId) + '">' + esc(d.label || ('Kamera ' + (i + 1))) + '</option>'; }).join('');
     sc.value = st.camId;
     if (sc.value !== st.camId) sc.value = '';
@@ -625,18 +747,18 @@ footer .cam{flex:1}
   $('#sOk').onclick = function () {
     var st = S.settings;
     st.confirmMode = $('#sConfirm').value; st.dup = $('#sDup').value; st.quality = $('#sQual').value; st.tempo = $('#sTempo').value; st.camId = $('#sCam').value;
-    st.pool = $('#sPool').checked; st.speech = $('#sSpeech').checked; st.sound = $('#sSound').checked;
+    st.pool = $('#sPool').checked; st.speech = $('#sSpeech').checked; st.sound = $('#sSound').checked; st.lock = $('#sLock').checked;
     save(); sheet('#shSet', false); render();
   };
   function clearTour() {
     if (!confirm('Alle Briefe dieser Tour löschen? Das kann nicht rückgängig gemacht werden. Vorher exportieren?')) return;
-    S.letters = []; S.tour = { start: null, end: null }; S.expected = null;
+    S.letters = []; S.tour = { start: null, end: null }; S.expected = null; S.cur = null; V.undo = [];
     cam.lastKey = null; cam.undo = null; save(); render(); tick(); sheet('#shMenu', false); sheet('#shStats', false); toast('Tour gelöscht.');
   }
   $('#mClear').onclick = clearTour; $('#stClear').onclick = clearTour;
   function exportCsv() {
     var rows = [['Block', 'Strasse', 'Hausnummer', 'Anzahl', 'Erledigt']];
-    var byBlock = S.letters.slice().sort(function (a, b) { return S.blocks[a.key].n - S.blocks[b.key].n || P.cmpNr(a.nr, b.nr); });
+    var byBlock = []; S.route.order.forEach(function (k) { byBlock = byBlock.concat(routeOrder(k, S.letters.filter(function (l) { return l.key === k; }), function (l) { return l.nr; })); });
     byBlock.forEach(function (l) { rows.push([S.blocks[l.key].n, l.street, l.nr, l.count, l.done ? 'ja' : 'nein']); });
     var s = stats();
     rows.push([]); rows.push(['Dauer', fmt(s.sec)]); rows.push(['Briefe', s.n]); if (S.expected) rows.push(['Erwartet', S.expected]); rows.push(['Strassen', s.streets]); rows.push(['Sekunden pro Brief', Math.round(s.per)]);
@@ -721,12 +843,13 @@ footer .cam{flex:1}
   $('#cTorch').onclick = function () { torchOn = !torchOn; try { cam.track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(function () {}); } catch (e) {} };
 
   function openCam() {
+    sheet('#shMenu', false);
     cam.on = true; cam.paused = false; cam.lastKey = null; cam.pendKey = null; cam.pendN = 0; cam.emptyN = 0; cam.fails = 0; cam.hist = [];
     $('#cam').classList.add('on'); render();
     setStat('Kamera wird gestartet …');
     startStream()
       .then(function () { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { cam.wl = w; }).catch(function () {}); } catch (e) {} return ensureWorkers(); })
-      .then(function () { setStat('Brief vor die Kamera halten'); loop(); })
+      .then(function () { setStat('Abstand 15 bis 25 cm, Adresse in den Rahmen'); loop(); })
       .catch(function (err) {
         var denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
         setStat(denied ? 'Kein Zugriff auf die Kamera. In den iPhone-Einstellungen unter Safari bzw. dieser App die Kamera erlauben. Du kannst auch „Manuell“ nutzen.' : 'Kamera oder Texterkennung konnte nicht gestartet werden. Beim ersten Start wird Internet gebraucht. Mit „Manuell“ geht es trotzdem weiter.');
@@ -898,7 +1021,7 @@ footer .cam{flex:1}
     S.alias = { street: {}, nr: {} }; S.nrs = {}; S.letters.forEach(function (l) { bookAdd(l.street, l.nr, l.count); }); save(); renderBook(); toast('Zurückgesetzt.');
   };
   $('#bkExport').onclick = function () {
-    var json = JSON.stringify({ app: 'tourliste', v: 1, blocks: S.blocks, nrs: S.nrs, alias: S.alias });
+    var json = JSON.stringify({ app: 'tourliste', v: 2, blocks: S.blocks, nrs: S.nrs, alias: S.alias, route: S.route });
     var d = new Date(), name = 'adressbuch-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json', file;
     try { file = new File([json], name, { type: 'application/json' }); } catch (e) { file = null; }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).catch(function () {});
@@ -911,9 +1034,12 @@ footer .cam{flex:1}
     rd.onload = function () {
       try {
         var o = JSON.parse(rd.result); if (!o || o.app !== 'tourliste') throw 0;
-        Object.keys(o.blocks || {}).forEach(function (k) { if (!S.blocks[k]) S.blocks[k] = { n: S.nextBlock++, name: o.blocks[k].name }; });
+        Object.keys(o.blocks || {}).forEach(function (k) { if (!S.blocks[k]) S.blocks[k] = { n: 0, name: o.blocks[k].name }; });
+        if (o.route && o.route.st) Object.keys(o.route.st).forEach(function (k) { if (!S.route.st[k] && S.blocks[k]) S.route.st[k] = o.route.st[k]; });
         Object.keys(o.nrs || {}).forEach(function (k) { S.nrs[k] = S.nrs[k] || {}; Object.keys(o.nrs[k]).forEach(function (n) { S.nrs[k][n] = Math.max(S.nrs[k][n] || 0, o.nrs[k][n]); }); });
         var al = o.alias || {}; Object.assign(S.alias.street, al.street || {}); Object.assign(S.alias.nr, al.nr || {});
+        if (o.route && o.route.order) o.route.order.forEach(function (k) { if (S.blocks[k] && S.route.order.indexOf(k) < 0) S.route.order.push(k); });
+        ensureRoute('oddeven');
         save(); renderBook(); toast('Adressbuch geladen.');
       } catch (e) { toast('Diese Datei ist kein Adressbuch der Tourliste.'); }
     };
@@ -937,7 +1063,7 @@ footer .cam{flex:1}
     var open = lettersOf(k).filter(function (l) { return !l.done; });
     var now = open.filter(function (l) { return !l.later; });
     var later = open.filter(function (l) { return l.later; }).sort(function (a, b) { return a.later - b.later; });
-    return P.sortNumbers(now, S.settings.route, function (l) { return l.nr; }).concat(later);
+    return routeOrder(k, now, function (l) { return l.nr; }).concat(later);
   }
   function sumCount(list) { return list.reduce(function (n, l) { return n + l.count; }, 0); }
   function nextKeyWithOpen(from) {
@@ -956,15 +1082,16 @@ footer .cam{flex:1}
     $('#rAll').style.display = fin ? 'block' : 'none';
     ['#rBlock', '#rLeft', '#rNr', '#rCnt', '#rNext', '#rChips'].forEach(function (id) { $(id).style.display = fin ? 'none' : ''; });
     $('#rDone').style.visibility = fin ? 'hidden' : 'visible'; $('#rLater').style.visibility = fin ? 'hidden' : 'visible';
-    if (fin) return;
+    if (fin) { updateLock('Alles ausgetragen', 'Tourliste', done + ' von ' + all + ' erledigt'); return; }
     var b = S.blocks[run.key], open = openOf(run.key), cur = open[0], all2 = lettersOf(run.key);
-    $('#rBlock').innerHTML = '<span class="nr">' + b.n + '</span> ' + esc(b.name);
+    $('#rBlock').innerHTML = '<span class="nr">' + b.n + '</span> ' + esc(b.name) + '<button class="sec" id="rRev" aria-label="Straße umkehren">⇅</button>';
     $('#rLeft').textContent = 'noch ' + sumCount(open) + ' von ' + sumCount(all2) + ' Briefen in dieser Straße';
     $('#rNr').textContent = cur.nr;
     $('#rCnt').textContent = cur.count > 1 ? cur.count + ' Briefe' : (cur.later ? 'von vorhin zurückgestellt' : '');
     $('#rNext').textContent = open.length > 1 ? 'danach: ' + open.slice(1, 4).map(function (l) { return l.nr + (l.count > 1 ? ' ×' + l.count : ''); }).join(', ') : 'letzte Hausnummer in dieser Straße';
     $('#rDone').textContent = cur.count > 1 ? 'Erledigt (' + cur.count + ')' : 'Erledigt';
-    var order = P.sortNumbers(all2.slice(), S.settings.route, function (l) { return l.nr; });
+    updateLock(cur.nr + (cur.count > 1 ? '  ×' + cur.count : ''), b.name, done + ' von ' + all + ' erledigt · noch ' + sumCount(open) + ' hier');
+    var order = routeOrder(run.key, all2.slice(), function (l) { return l.nr; });
     $('#rChips').innerHTML = order.map(function (l) {
       return '<button data-id="' + l.id + '" class="' + (l.done ? 'd' : '') + (l === cur ? ' c' : '') + '">' + esc(l.nr) + (l.count > 1 ? ' ×' + l.count : '') + '</button>';
     }).join('');
@@ -981,6 +1108,10 @@ footer .cam{flex:1}
     }
   }
   $('#rDone').onclick = runDone;
+  $('#rBlock').addEventListener('click', function (e) {
+    if (e.target.id !== 'rRev' || !run.key) return;
+    var st = rst(run.key); st.rev = !st.rev; save(); renderRun(); toast(st.rev ? 'Straße umgekehrt' : 'Normale Richtung');
+  });
   $('#rLater').onclick = function () {
     if (!run.key) return; var open = openOf(run.key); if (open.length < 2) { toast('Das ist der letzte offene Brief in dieser Straße.'); return; }
     mutate(open[0], function (l) { l.later = Date.now(); });
@@ -1015,10 +1146,10 @@ footer .cam{flex:1}
     if (!S.letters.length) { toast('Noch keine Briefe. Erst mit der Kamera erfassen.'); return; }
     run.on = true; run.hist = []; $('#run').classList.add('on');
     if (!S.tour.start) { S.tour.start = Date.now(); S.tour.end = null; save(); tick(); }
-    renderRun();
+    startLock(); renderRun();
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { run.wl = w; }).catch(function () {}); } catch (e) {}
   }
-  function closeRun() { run.on = false; $('#run').classList.remove('on'); try { if (run.wl) run.wl.release(); } catch (e) {} run.wl = null; render(); }
+  function closeRun() { stopLock(); run.on = false; $('#run').classList.remove('on'); try { if (run.wl) run.wl.release(); } catch (e) {} run.wl = null; render(); }
   $('#bRun').onclick = openRun;
   $('#rClose').onclick = closeRun;
   setInterval(function () { if (run.on) renderRun(); }, 15000);
@@ -1026,13 +1157,242 @@ footer .cam{flex:1}
     if (document.visibilityState === 'visible' && run.on) { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { run.wl = w; }).catch(function () {}); } catch (e) {} }
   });
 
+  /* ---------- Sprachassistent ---------- */
+  var V = { rec: null, on: false, undo: [], pendNew: null, done: {}, it: null };
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function vSay(main, hint) { $('#vHeard').textContent = main; if (hint !== undefined) $('#vHint').textContent = hint; }
+  function curName() { return S.cur && S.blocks[S.cur] ? S.blocks[S.cur].name : null; }
+  function setCur(name) { S.cur = P.norm(name); renderStreetSel(); }
+  function renderStreetSel() {
+    var sel = $('#vStreet');
+    sel.innerHTML = '<option value="">Straße wählen …</option>' + S.route.order.map(function (k) { return '<option value="' + esc(k) + '">' + S.blocks[k].n + ' · ' + esc(S.blocks[k].name) + '</option>'; }).join('');
+    sel.value = S.cur && S.blocks[S.cur] ? S.cur : '';
+  }
+  $('#vStreet').onchange = function () { S.cur = this.value || null; save(); };
+  function addVoice(street, nr, count) {
+    var out = 0;
+    for (var i = 0; i < count; i++) {
+      var ex = findLetter({ street: street, nr: nr }), r = ex ? bump(ex) : addLetter({ street: street, nr: nr });
+      if (!r) break;
+      V.undo.push({ id: r.letter.id, bumped: !!ex }); out++;
+    }
+    return out;
+  }
+  function vUndo() {
+    var u = V.undo.pop();
+    if (!u) { vSay('Nichts zum Zurücknehmen', ''); return; }
+    var l = S.letters.filter(function (x) { return x.id === u.id; })[0];
+    if (!l) { vUndo(); return; }
+    var txt = l.street + ' ' + l.nr;
+    if (u.bumped && l.count > 1) { l.count--; bookAdd(l.street, l.nr, -1); save(); render(); } else removeLetter(u.id);
+    if (cam.undo && cam.undo.id === u.id) cam.undo = null;
+    vSay('Zurückgenommen: ' + txt, ''); beep(false);
+  }
+  $('#bUndo').onclick = vUndo;
+  function applyText(text, ops) {
+    var r = ops ? { cmd: null, ops: ops } : P.parseSpeech(text, knownStreets());
+    $('#vNew').style.display = 'none'; V.pendNew = null;
+    if (r.cmd === 'undo') { vUndo(); return; }
+    if (!r.ops.length) {
+      if (r.street) { setCur(r.street); save(); vSay('Straße: ' + r.street, 'Jetzt die Hausnummern sagen'); return; }
+      if (r.raw) { offerNew(r.raw, []); return; }
+      vSay('Nicht verstanden: „' + text + '“', 'Bitte Straße und Nummer sagen, z. B. „Lindenallee 9“'); beep(false); return;
+    }
+    var done = [];
+    for (var i = 0; i < r.ops.length; i++) {
+      var op = r.ops[i], street = op.street;
+      if (!street && op.raw) {
+        var al = S.alias.street[P.norm(op.raw)];
+        if (al) street = al.to; else { offerNew(op.raw, r.ops.slice(i)); break; }
+      }
+      if (!street) street = curName();
+      if (!street) { vSay('Erst die Straße sagen', 'z. B. „Lindenallee 9“ oder oben die Straße wählen'); beep(false); break; }
+      setCur(street);
+      var n = addVoice(street, op.nr, op.count);
+      if (n) done.push(S.blocks[P.norm(street)].name + ' ' + op.nr + (op.count > 1 ? ' ×' + op.count : ''));
+    }
+    if (done.length) {
+      vSay(done.join(', ') + ' ✓', 'Block ' + S.blocks[S.cur].n + ' · „zurück“ nimmt den letzten weg');
+      beep(true); speak('Block ' + S.blocks[S.cur].n + ', ' + r.ops[r.ops.length - 1].nr);
+    }
+    save();
+  }
+  function offerNew(raw, rest) {
+    V.pendNew = { raw: raw, ops: rest };
+    vSay('Unbekannte Straße: ' + raw, 'Neu anlegen oder nochmal sagen');
+    $('#vNewBt').textContent = '„' + raw + '“ als neue Straße anlegen'; $('#vNew').style.display = 'block'; beep(false);
+  }
+  $('#vNewBt').onclick = function () {
+    var p = V.pendNew; if (!p) return;
+    var name = p.raw.replace(/\bstr\b\.?$/i, 'straße');
+    blockFor(name, true); setCur(name); save(); render();
+    var ops = p.ops.map(function (o) { return { street: name, raw: null, nr: o.nr, count: o.count }; });
+    $('#vNew').style.display = 'none'; V.pendNew = null;
+    if (ops.length) applyText('', ops); else vSay('Straße angelegt: ' + name, 'Jetzt die Hausnummern sagen');
+  };
+  function sendText() { var v = $('#vText').value.trim(); if (!v) return; applyText(v); $('#vText').value = ''; }
+  $('#vSend').onclick = sendText;
+  $('#vText').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendText(); } });
+
+  function micUi() { $('#vMic').classList.toggle('on', V.on); }
+  function startRec() {
+    V.done = {};
+    var rec = new SR(); V.rec = rec;
+    rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = function (e) {
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var res = e.results[i], tx = res[0].transcript.trim();
+        if (!tx) continue;
+        if (res.isFinal) { clearTimeout(V.it); if (V.done[i] !== tx) { V.done[i] = tx; applyText(tx); } }
+        else {
+          vSay('„' + tx + '“ …');
+          clearTimeout(V.it);
+          (function (idx, t) { V.it = setTimeout(function () { if (V.done[idx] === undefined) { V.done[idx] = t; applyText(t); } }, 1400); })(i, tx);   // falls iOS kein Endergebnis meldet
+        }
+      }
+    };
+    rec.onerror = function (e) {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { V.on = false; vSay('Mikrofon nicht erlaubt', 'In den iPhone-Einstellungen Mikrofon und Spracherkennung für Safari erlauben. Oder unten eintippen.'); }
+      else if (e.error === 'network') { V.on = false; vSay('Spracherkennung braucht hier Internet', 'Ohne Netz: unten eintippen oder das Mikrofon der Tastatur nutzen.'); }
+      else if (e.error === 'audio-capture') { V.on = false; vSay('Kein Mikrofon gefunden', 'Unten eintippen.'); }
+      micUi();
+    };
+    rec.onend = function () { if (V.on) setTimeout(function () { if (V.on) { try { startRec(); } catch (x) { V.on = false; micUi(); } } }, 250); else micUi(); };
+    rec.start();
+  }
+  $('#vMic').onclick = function () {
+    if (!SR) { vSay('Spracherkennung hier nicht verfügbar', 'Ins Feld tippen und das Mikrofon der Tastatur nutzen.'); $('#vText').focus(); return; }
+    if (V.on) { V.on = false; try { V.rec.stop(); } catch (e) {} micUi(); vSay('Mikrofon aus', ''); return; }
+    V.on = true; micUi(); vSay('Ich höre zu …', curName() ? 'Straße: ' + curName() + ' · jetzt Nummern sagen' : 'Straße und Nummer sagen');
+    try { startRec(); } catch (e) { V.on = false; micUi(); vSay('Spracherkennung konnte nicht starten', 'Unten eintippen.'); }
+  };
+
+  /* ---------- Route bearbeiten ---------- */
+  var rtOpen = null;
+  var MODES = [['route', 'Wie eingegeben / gesprochen'], ['asc', 'Zickzack: 1, 2, 3, 4 …'], ['oddeven', 'Ungerade hin, gerade zurück'], ['evenodd', 'Gerade hin, ungerade zurück'], ['u', 'U-Straße: 1, 3, 5 … dann 2, 4, 6 …']];
+  function compress(nrs) {
+    var out = [], i = 0;
+    while (i < nrs.length) {
+      var j = i;
+      while (j + 1 < nrs.length && /^\d+$/.test(nrs[j]) && /^\d+$/.test(nrs[j + 1]) && +nrs[j + 1] === +nrs[j] + 1) j++;
+      out.push(j - i >= 2 ? nrs[i] + '-' + nrs[j] : nrs.slice(i, j + 1).join(', '));
+      i = j + 1;
+    }
+    return out.join(', ');
+  }
+  function parseNrList(txt) {
+    var out = [];
+    String(txt).toLowerCase().split(/[,;\s]+/).forEach(function (t) {
+      var m = t.match(/^(\d+)-(\d+)$/);
+      if (m) { var a = +m[1], b = +m[2], st = a <= b ? 1 : -1; for (var x = a; x !== b + st && out.length < 600; x += st) out.push(String(x)); }
+      else if (/^\d+[a-z]?$/.test(t)) out.push(t);
+    });
+    return out.filter(function (x, i) { return out.indexOf(x) === i; });
+  }
+  function renderRoute() {
+    var has = {}; S.letters.forEach(function (l) { has[l.key] = (has[l.key] || 0) + l.count; });
+    $('#rtList').innerHTML = S.route.order.map(function (k, i) {
+      var st = rst(k);
+      return '<div class="rt"><div class="rh"><span class="nr">' + (i + 1) + '</span><b>' + esc(S.blocks[k].name) + '<br><small>' + st.nrs.length + ' Hausnummern' + (has[k] ? ' · heute ' + has[k] + ' Briefe' : '') + '</small></b>' +
+        '<button class="sec" data-a="up" data-k="' + esc(k) + '" aria-label="nach oben">↑</button><button class="sec" data-a="down" data-k="' + esc(k) + '" aria-label="nach unten">↓</button></div>' +
+        '<details' + (rtOpen === k ? ' open' : '') + ' data-k="' + esc(k) + '"><summary>Bearbeiten</summary>' +
+        '<label>Reihenfolge der Hausnummern</label><select data-a="mode" data-k="' + esc(k) + '">' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (st.mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
+        '<label><input type="checkbox" data-a="rev" data-k="' + esc(k) + '"' + (st.rev ? ' checked' : '') + ' style="width:auto;margin-right:8px">Umkehren (vom anderen Ende anfangen)</label>' +
+        '<label>Hausnummern in Laufreihenfolge, z. B. 1-40, 42a, 44</label><textarea rows="2" data-a="nrs" data-k="' + esc(k) + '">' + esc(compress(st.nrs)) + '</textarea>' +
+        '<label>Name</label><input data-a="name" data-k="' + esc(k) + '" value="' + esc(S.blocks[k].name) + '">' +
+        '<div class="btns"><button class="bad" data-a="del" data-k="' + esc(k) + '">Straße löschen</button></div></details></div>';
+    }).join('') || '<p style="color:var(--mut)">Noch keine Straßen. Unten eine Straße hinzufügen oder einfach losprechen.</p>';
+  }
+  function openRoute() { renderRoute(); sheet('#shMenu', false); sheet('#shRoute', true); }
+  $('#mRoute').onclick = openRoute;
+  $('#rtClose').onclick = function () { sheet('#shRoute', false); render(); renderStreetSel(); };
+  $('#rtList').addEventListener('toggle', function (e) { if (e.target.tagName === 'DETAILS' && e.target.open) rtOpen = e.target.dataset.k; }, true);
+  $('#rtList').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b) return;
+    var k = b.dataset.k, o = S.route.order, i = o.indexOf(k);
+    if (b.dataset.a === 'up' && i > 0) { o.splice(i, 1); o.splice(i - 1, 0, k); }
+    if (b.dataset.a === 'down' && i < o.length - 1) { o.splice(i, 1); o.splice(i + 1, 0, k); }
+    if (b.dataset.a === 'del') {
+      var n = S.letters.filter(function (l) { return l.key === k; }).length;
+      if (!confirm('Straße „' + S.blocks[k].name + '“ aus der Route löschen?' + (n ? ' Heute erfasste Briefe dieser Straße werden mit gelöscht.' : ''))) return;
+      S.letters = S.letters.filter(function (l) { return l.key !== k; });
+      delete S.blocks[k]; delete S.route.st[k]; delete S.nrs[k]; if (S.cur === k) S.cur = null;
+    }
+    renumber(); save(); renderRoute();
+  });
+  $('#rtList').addEventListener('change', function (e) {
+    var t = e.target, k = t.dataset.k; if (!k || !S.blocks[k]) return;
+    var st = rst(k);
+    if (t.dataset.a === 'mode') st.mode = t.value;
+    if (t.dataset.a === 'rev') st.rev = t.checked;
+    if (t.dataset.a === 'nrs') { st.nrs = parseNrList(t.value); st.auto = {}; st.learn = false; st.fixed = true; }
+    if (t.dataset.a === 'name') {
+      var nm = t.value.trim(), nk = P.norm(nm);
+      if (nm && nk && nk !== k && !S.blocks[nk]) {
+        S.blocks[nk] = { n: 0, name: nm }; S.route.st[nk] = st; S.route.order[S.route.order.indexOf(k)] = nk;
+        if (S.nrs[k]) { S.nrs[nk] = S.nrs[k]; delete S.nrs[k]; }
+        S.letters.forEach(function (l) { if (l.key === k) { l.key = nk; l.street = nm; } });
+        learnStreet(S.blocks[k].name, nm);
+        delete S.blocks[k]; delete S.route.st[k]; if (S.cur === k) S.cur = nk; rtOpen = nk;
+      } else if (nm && nk === k) S.blocks[k].name = nm;
+    }
+    st.fixed = true; renumber(); save(); renderRoute();
+  });
+  $('#rtAdd').onclick = function () {
+    var nm = $('#rtNew').value.trim(); if (!nm) return;
+    if (S.blocks[P.norm(nm)]) { toast('Diese Straße gibt es schon.'); return; }
+    blockFor(nm, true); rst(P.norm(nm)).learn = true; rtOpen = P.norm(nm); $('#rtNew').value = ''; save(); renderRoute();
+  };
+
+  /* ---------- Hell / Dunkel ---------- */
+  function applyTheme() {
+    var t = S.settings.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    $('#bTheme').textContent = t === 'dark' ? '☀' : '☾';
+    try { localStorage.setItem('tl-theme', t); } catch (e) {}
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0e1415' : '#0f3d3e';
+  }
+  $('#bTheme').onclick = function () { S.settings.theme = S.settings.theme === 'light' ? 'dark' : 'light'; applyTheme(); save(); };
+
+  /* ---------- Sperrbildschirm (Test) ---------- */
+  var lock = { audio: null, url: null };
+  function silentUrl() {
+    if (lock.url) return lock.url;
+    var rate = 8000, n = rate * 2, buf = new ArrayBuffer(44 + n * 2), d = new DataView(buf);
+    function w(o, str) { for (var i = 0; i < str.length; i++) d.setUint8(o + i, str.charCodeAt(i)); }
+    w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+    d.setUint32(24, rate, true); d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) d.setInt16(44 + i * 2, (i % 2 ? 1 : -1), true);
+    lock.url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    return lock.url;
+  }
+  function startLock() {
+    if (!S.settings.lock || !('mediaSession' in navigator)) return;
+    try {
+      if (!lock.audio) { lock.audio = new Audio(silentUrl()); lock.audio.loop = true; }
+      lock.audio.play().catch(function () { toast('Sperrbildschirm-Test: Audio konnte nicht starten.'); });
+      var ms = navigator.mediaSession;
+      ms.setActionHandler('nexttrack', function () { runDone(); });
+      ms.setActionHandler('previoustrack', function () { $('#rUndo').click(); });
+      ms.setActionHandler('play', function () { lock.audio.play(); });
+      ms.setActionHandler('pause', function () { lock.audio.play(); });
+    } catch (e) {}
+  }
+  function updateLock(title, artist, album) {
+    if (!S.settings.lock || !lock.audio || !('mediaSession' in navigator)) return;
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: title, artist: artist, album: album, artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
+  }
+  function stopLock() {
+    try { if (lock.audio) lock.audio.pause(); if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; ['nexttrack', 'previoustrack', 'play', 'pause'].forEach(function (a) { navigator.mediaSession.setActionHandler(a, null); }); } } catch (e) {}
+  }
+
   /* ---------- Start ---------- */
-  load().then(function () { render(); tick(); });
+  load().then(function () { if (!S.route || !S.nrs) migrate(); applyTheme(); render(); renderStreetSel(); tick(); if (curName()) vSay('Bereit', 'Straße: ' + curName()); });
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) warn('Neue Version bereit. Hier tippen zum Neuladen. Deine Daten bleiben erhalten.', true); });
   }
-  window.__app = { S: S, total: total, cam: cam, parse: P.parse, run: run, scanText: scanText, resolve: resolveAddr };   // für Tests
+  window.__app = { S: S, total: total, cam: cam, parse: P.parse, run: run, scanText: scanText, resolve: resolveAddr, applyText: applyText, V: V, routeOrder: routeOrder };   // für Tests
 })();
 </script>
 </body>

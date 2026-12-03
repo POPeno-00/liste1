@@ -149,10 +149,95 @@
     const even = list.filter(function (x) { return nrParts(g(x)).n % 2 === 0; });
     if (mode === 'oddeven') return odd.sort(up).concat(even.sort(down));
     if (mode === 'evenodd') return even.sort(up).concat(odd.sort(down));
+    if (mode === 'u') return odd.sort(up).concat(even.sort(up));      // U-Straße: ungerade auf, dann gerade auf
     return list.slice().sort(up);
   }
 
-  const api = { norm: norm, lev: lev, matchKnown: matchKnown, parse: parse,
+  /* ---------- Spracheingabe ---------- */
+  const UNITS = { ein: 1, eins: 1, eine: 1, zwei: 2, zwo: 2, drei: 3, vier: 4, 'fünf': 5, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9 };
+  const TEENS = { zehn: 10, elf: 11, 'zwölf': 12, zwoelf: 12, dreizehn: 13, vierzehn: 14, 'fünfzehn': 15, fuenfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19 };
+  const TENS = { zwanzig: 20, 'dreißig': 30, dreissig: 30, vierzig: 40, 'fünfzig': 50, fuenfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90 };
+  function below100(s) {
+    if (s === '') return 0;
+    if (s in UNITS) return UNITS[s];
+    if (s in TEENS) return TEENS[s];
+    if (s in TENS) return TENS[s];
+    const m = s.match(/^(.+?)und(.+)$/);
+    if (m && (m[1] in UNITS) && (m[2] in TENS)) return UNITS[m[1]] + TENS[m[2]];
+    return null;
+  }
+  // "zwölf" -> 12, "hundertachtundzwanzig" -> 128, sonst null
+  function wordNum(w) {
+    if (!w) return null;
+    const i = w.indexOf('hundert');
+    if (i >= 0) {
+      const pre = w.slice(0, i), post = w.slice(i + 7);
+      const h = pre === '' ? 1 : UNITS[pre];
+      const r = below100(post);
+      return h && r !== null ? h * 100 + r : null;
+    }
+    const r = below100(w);
+    return r ? r : null;
+  }
+  const FILL = { nummer: 1, hausnummer: 1, nr: 1, und: 1, noch: 1, dann: 1, bitte: 1, plus: 1, die: 1, der: 1, in: 1, im: 1, ist: 1 };
+  const UNDO = /^(zurück|rückgängig|falsch|löschen|weg|zurueck)$/;
+
+  // passende Straße zu einem gesprochenen Namen
+  function matchStreet(raw, streets) {
+    const key = norm(raw);
+    if (key.length < 3 || !streets || !streets.length) return null;
+    const exact = streets.filter(function (s) { return norm(s) === key; })[0];
+    if (exact) return exact;
+    const fz = matchKnown(raw, streets);
+    if (fz) return fz;
+    if (key.length >= 4) {                                   // "Sebastian" passt zu "Sebastianstraße"
+      const pre = streets.filter(function (s) { return norm(s).indexOf(key) === 0; });
+      if (pre.length === 1) return pre[0];
+    }
+    return null;
+  }
+
+  // Gesprochenen Text zerlegen. Ergebnis: { cmd: 'undo' | null, ops: [{ street, raw, nr, count }] }
+  // street: erkannte bekannte Straße (oder null = aktuelle Straße), raw: gesprochener Straßenname, wenn unbekannt
+  function parseSpeech(text, streets) {
+    let t = String(text || '').toLowerCase().replace(/[×]/g, ' x').replace(/[,.;:!?"„“]/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return { cmd: null, ops: [] };
+    if (t.split(' ').every(function (w) { return UNDO.test(w) || w === 'bitte'; })) return { cmd: 'undo', ops: [] };
+    const toks = t.split(' ').map(function (w) {
+      if (/^\d+[a-h]?$/.test(w)) return { n: w };
+      const xm = w.match(/^x(\d+)$/); if (xm) return { cnt: parseInt(xm[1], 10) };
+      const wn = wordNum(w); if (wn !== null) return { n: String(wn) };
+      const mm = w.match(/^(.+)mal$/); if (mm && (wordNum(mm[1]) || /^\d+$/.test(mm[1]))) return { cnt: wordNum(mm[1]) || parseInt(mm[1], 10) };
+      if (w === 'doppelt') return { cnt: 2 };
+      return { w: w };
+    });
+    const ops = []; let words = [], street = null, raw = null, last = null;
+    function flushWords() {
+      if (!words.length) return;
+      const r = words.join(' '); words = [];
+      const m = matchStreet(r, streets);
+      if (m) { street = m; raw = null; } else { street = null; raw = r.replace(/(^|\s)\w/g, function (c) { return c.toUpperCase(); }); }
+    }
+    for (let i = 0; i < toks.length; i++) {
+      const k = toks[i];
+      if (k.w !== undefined) {
+        if (k.w === 'brief' || k.w === 'briefe' || k.w === 'mal' || FILL[k.w]) continue;
+        if (/^[a-h]$/.test(k.w) && last && !/[a-h]$/.test(last.nr)) { last.nr += k.w; continue; }   // "12 a"
+        words.push(k.w); continue;
+      }
+      if (k.cnt) { if (last) last.count = k.cnt; continue; }
+      const nx = toks[i + 1] || {}, pv = toks[i - 1] || {};
+      const num = parseInt(k.n, 10);
+      if (last && /^\d+$/.test(k.n) && num <= 20 && ((nx.w === 'brief' || nx.w === 'briefe') || pv.w === 'mal')) { last.count = num; continue; }
+      flushWords();
+      last = { street: street, raw: raw, nr: k.n, count: 1 };
+      ops.push(last);
+    }
+    if (!ops.length && words.length) { flushWords(); return { cmd: null, ops: [], street: street, raw: raw }; }  // nur Straße gesagt
+    return { cmd: null, ops: ops };
+  }
+
+  const api = { norm: norm, lev: lev, matchKnown: matchKnown, parse: parse, parseSpeech: parseSpeech, matchStreet: matchStreet, wordNum: wordNum,
                 addrKey: addrKey, cmpNr: cmpNr, sortNumbers: sortNumbers, nrParts: nrParts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AddrParser = api;
