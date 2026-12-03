@@ -257,7 +257,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     <button class="sec" id="mHelp">Hilfe</button>
     <button class="bad" id="mClear">Neue Tour (alles löschen)</button>
     <button class="sec" id="mClose">Schließen</button>
-    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 4</div>
+    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 4 · Stand 2</div>
   </div>
 </div></div>
 
@@ -455,11 +455,15 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     if (st.nrs.indexOf(n) >= 0) return;
     st.auto[n] = 1;
     if (st.learn || !st.nrs.length) { st.nrs.push(n); return; }
-    var v = P.nrParts(n), best = -1, bestV = -1;
-    st.nrs.forEach(function (x, i) { var w = P.nrParts(x); if (w.n % 2 === v.n % 2 && P.cmpNr(x, n) < 0 && w.n >= bestV) { best = i; bestV = w.n; } });
-    if (best >= 0) { st.nrs.splice(best + 1, 0, n); return; }
-    var first = st.nrs.findIndex(function (x) { return P.nrParts(x).n % 2 === v.n % 2; });
-    if (first >= 0) st.nrs.splice(first, 0, n); else st.nrs.push(n);
+    var v = P.nrParts(n), same = [];
+    st.nrs.forEach(function (x, i) { if (P.nrParts(x).n % 2 === v.n % 2) same.push(i); });
+    if (!same.length) { st.nrs.push(n); return; }
+    var asc = same.length < 2 || P.cmpNr(st.nrs[same[same.length - 1]], st.nrs[same[0]]) >= 0;   // läuft diese Seite auf- oder abwärts?
+    for (var j = 0; j < same.length; j++) {
+      var c = P.cmpNr(st.nrs[same[j]], n);
+      if (asc ? c > 0 : c < 0) { st.nrs.splice(same[j], 0, n); return; }
+    }
+    st.nrs.splice(same[same.length - 1] + 1, 0, n);
   }
   function syncRoute() {          // Route und Briefe abgleichen: neue Nummern rein, falsch gelesene wieder raus
     S.letters.forEach(function (l) { routeAddNr(l.key, l.nr); });
@@ -1293,12 +1297,15 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     var has = {}; S.letters.forEach(function (l) { has[l.key] = (has[l.key] || 0) + l.count; });
     $('#rtList').innerHTML = S.route.order.map(function (k, i) {
       var st = rst(k);
-      return '<div class="rt"><div class="rh"><span class="nr">' + (i + 1) + '</span><b>' + esc(S.blocks[k].name) + '<br><small>' + st.nrs.length + ' Hausnummern' + (has[k] ? ' · heute ' + has[k] + ' Briefe' : '') + '</small></b>' +
+      return '<div class="rt"><div class="rh"><span class="nr">' + (i + 1) + '</span><b>' + esc(S.blocks[k].name) + '<br><small>' + st.nrs.length + ' Hausnummern' + (has[k] ? ' · heute ' + has[k] + ' Briefe' : '') + (st.learn && st.mode === 'route' ? ' · lernt' : '') + '</small></b>' +
         '<button class="sec" data-a="up" data-k="' + esc(k) + '" aria-label="nach oben">↑</button><button class="sec" data-a="down" data-k="' + esc(k) + '" aria-label="nach unten">↓</button></div>' +
         '<details' + (rtOpen === k ? ' open' : '') + ' data-k="' + esc(k) + '"><summary>Bearbeiten</summary>' +
         '<label>Reihenfolge der Hausnummern</label><select data-a="mode" data-k="' + esc(k) + '">' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + (st.mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
         '<label><input type="checkbox" data-a="rev" data-k="' + esc(k) + '"' + (st.rev ? ' checked' : '') + ' style="width:auto;margin-right:8px">Umkehren (vom anderen Ende anfangen)</label>' +
         '<label>Hausnummern in Laufreihenfolge, z. B. 1-40, 42a, 44</label><textarea rows="2" data-a="nrs" data-k="' + esc(k) + '">' + esc(compress(st.nrs)) + '</textarea>' +
+        (st.learn && st.mode === 'route'
+          ? '<p style="font-size:14px;color:var(--ok);margin:10px 0 0">Lernt gerade: Neue Nummern kommen in der Reihenfolge, in der du sie sprichst.</p><div class="btns"><button class="sec" data-a="learnoff" data-k="' + esc(k) + '">Einsprechen beenden</button></div>'
+          : '<div class="btns"><button class="sec" data-a="relearn" data-k="' + esc(k) + '">🎤 Neu einsprechen</button></div>') +
         '<label>Name</label><input data-a="name" data-k="' + esc(k) + '" value="' + esc(S.blocks[k].name) + '">' +
         '<div class="btns"><button class="bad" data-a="del" data-k="' + esc(k) + '">Straße löschen</button></div></details></div>';
     }).join('') || '<p style="color:var(--mut)">Noch keine Straßen. Unten eine Straße hinzufügen oder einfach losprechen.</p>';
@@ -1312,6 +1319,15 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     var k = b.dataset.k, o = S.route.order, i = o.indexOf(k);
     if (b.dataset.a === 'up' && i > 0) { o.splice(i, 1); o.splice(i - 1, 0, k); }
     if (b.dataset.a === 'down' && i < o.length - 1) { o.splice(i, 1); o.splice(i + 1, 0, k); }
+    if (b.dataset.a === 'relearn') {
+      if (!confirm('Hausnummern von „' + S.blocks[k].name + '“ neu einsprechen? Die bisherige Reihenfolge wird gelöscht. Sprich danach die Nummern in deiner Laufreihenfolge, die App übernimmt sie genau so. Heute schon erfasste Briefe dieser Straße kommen zuerst.')) return;
+      var st0 = rst(k); st0.nrs = []; st0.auto = {}; st0.learn = true; st0.mode = 'route'; st0.rev = false; st0.fixed = true;
+      S.letters.forEach(function (l) { if (l.key === k) routeAddNr(k, l.nr); });
+      S.cur = k; sheet('#shRoute', false); render(); renderStreetSel();
+      vSay('Neu einsprechen: ' + S.blocks[k].name, 'Jetzt die Nummern in Laufreihenfolge sagen. Zum Schluss unter „Route bearbeiten“ auf „Einsprechen beenden“.');
+      save(); return;
+    }
+    if (b.dataset.a === 'learnoff') { rst(k).learn = false; toast('Reihenfolge gespeichert. Neue Nummern kommen jetzt neben ihre Nachbarn.'); }
     if (b.dataset.a === 'del') {
       var n = S.letters.filter(function (l) { return l.key === k; }).length;
       if (!confirm('Straße „' + S.blocks[k].name + '“ aus der Route löschen?' + (n ? ' Heute erfasste Briefe dieser Straße werden mit gelöscht.' : ''))) return;
