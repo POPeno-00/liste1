@@ -100,6 +100,8 @@ footer .cam{flex:1}
 #rTop button{background:#fff;color:var(--pri);padding:8px 12px}
 #rProg{flex:1;text-align:center;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}
 #rProg b{font-size:17px}
+#rMic{padding:8px 10px;font-size:18px}#rMic.on{background:var(--bad);color:#fff}
+#rHeard{display:none;padding:8px 12px;text-align:center;font-size:16px;background:var(--card);border-bottom:1px solid var(--line)}
 #rBody{flex:1;overflow:auto;padding:12px;text-align:center;display:flex;flex-direction:column;gap:6px}
 #rBlock{font-size:24px;font-weight:800}
 #rBlock .nr{font-size:22px}
@@ -197,7 +199,8 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
 </div>
 
 <div id="run">
-  <div id="rTop"><button id="rClose">Liste</button><div id="rProg"></div><button id="rStreets">Straßen</button></div>
+  <div id="rTop"><button id="rClose">Liste</button><div id="rProg"></div><button id="rMic" aria-label="Sprechen">🎤</button><button id="rStreets">Straßen</button></div>
+  <div id="rHeard"></div>
   <div id="rBody">
     <div id="rBlock"></div>
     <div id="rLeft"></div>
@@ -257,7 +260,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     <button class="sec" id="mHelp">Hilfe</button>
     <button class="bad" id="mClear">Neue Tour (alles löschen)</button>
     <button class="sec" id="mClose">Schließen</button>
-    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 4 · Stand 2</div>
+    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 4 · Stand 3</div>
   </div>
 </div></div>
 
@@ -274,6 +277,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   <div class="set"><div>Lesetempo<small>Schnell: kleineres Bild, bei Problemen automatisch genauer. Genau: immer groß.</small></div>
     <select id="sTempo" style="width:auto"><option value="fast">Schnell</option><option value="exact">Genau</option></select></div>
   <div class="set"><div>Doppelt lesen<small>Zwei Lesevorgänge gleichzeitig. Schneller, mehr Akku. Wirkt nach Neustart der App.</small></div><input type="checkbox" id="sPool"></div>
+  <div class="set"><div>Reihenfolge wie gesprochen<small>Liste und Austragen genau in der Reihenfolge, in der die Briefe gesprochen oder gescannt wurden. Keine Sortierung, die Route wird nicht benutzt.</small></div><input type="checkbox" id="sSpoken"></div>
   <div class="set"><div>Sperrbildschirm (Test)<small>Beim Austragen steht die nächste Adresse wie ein Musiktitel am Sperrbildschirm. Weiter-Taste = Erledigt, Zurück-Taste = Rückgängig. Spielt dafür stilles Audio.</small></div><input type="checkbox" id="sLock"></div>
   <div class="set"><div>Block ansagen<small>Spricht „Block 3“ nach jedem Scan.</small></div><input type="checkbox" id="sSpeech"></div>
   <div class="set"><div>Signalton<small>Kurzer Ton bei Erfolg.</small></div><input type="checkbox" id="sSound"></div>
@@ -472,8 +476,10 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
       st.nrs = st.nrs.filter(function (n) { if (st.auto[n] && !book[n]) { delete st.auto[n]; return false; } return true; });
     });
   }
+  function firstTs(k) { var t = Infinity; S.letters.forEach(function (l) { if (l.key === k && l.ts < t) t = l.ts; }); return t; }
   function routeOrder(key, items, getNr) {
     var g = getNr || function (x) { return x; }, st = S.route.st[key];
+    if (S.settings.spoken && items.length && items[0].ts) return items.slice().sort(function (a, b) { return a.ts - b.ts; });
     if (!st) return P.sortNumbers(items, 'asc', g);
     var out;
     if (st.mode === 'route') {
@@ -579,6 +585,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     keys.sort(function (a, b) {
       if (so === 'az') return S.blocks[a].name.localeCompare(S.blocks[b].name, 'de');
       if (so === 'za') return S.blocks[b].name.localeCompare(S.blocks[a].name, 'de');
+      if (S.settings.spoken) return firstTs(a) - firstTs(b);
       return S.blocks[a].n - S.blocks[b].n;
     });
     function sum(list, f) { return list.reduce(function (n, l) { return n + (f(l) ? l.count : 0); }, 0); }
@@ -742,7 +749,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   $('#mSet').onclick = function () {
     var st = S.settings;
     $('#sConfirm').value = st.confirmMode; $('#sDup').value = st.dup; $('#sQual').value = st.quality; $('#sTempo').value = st.tempo;
-    $('#sPool').checked = st.pool; $('#sSpeech').checked = st.speech; $('#sSound').checked = st.sound; $('#sLock').checked = st.lock;
+    $('#sPool').checked = st.pool; $('#sSpeech').checked = st.speech; $('#sSound').checked = st.sound; $('#sLock').checked = st.lock; $('#sSpoken').checked = !!st.spoken;
     var sc = $('#sCam'); sc.innerHTML = '<option value="">Automatisch</option>' + cam.devices.map(function (d, i) { return '<option value="' + esc(d.deviceId) + '">' + esc(d.label || ('Kamera ' + (i + 1))) + '</option>'; }).join('');
     sc.value = st.camId;
     if (sc.value !== st.camId) sc.value = '';
@@ -751,12 +758,12 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   $('#sOk').onclick = function () {
     var st = S.settings;
     st.confirmMode = $('#sConfirm').value; st.dup = $('#sDup').value; st.quality = $('#sQual').value; st.tempo = $('#sTempo').value; st.camId = $('#sCam').value;
-    st.pool = $('#sPool').checked; st.speech = $('#sSpeech').checked; st.sound = $('#sSound').checked; st.lock = $('#sLock').checked;
+    st.pool = $('#sPool').checked; st.speech = $('#sSpeech').checked; st.sound = $('#sSound').checked; st.lock = $('#sLock').checked; st.spoken = $('#sSpoken').checked;
     save(); sheet('#shSet', false); render();
   };
   function clearTour() {
     if (!confirm('Alle Briefe dieser Tour löschen? Das kann nicht rückgängig gemacht werden. Vorher exportieren?')) return;
-    S.letters = []; S.tour = { start: null, end: null }; S.expected = null; S.cur = null; V.undo = [];
+    S.letters = []; S.tour = { start: null, end: null }; S.expected = null; S.cur = null; V.undo = []; run.key = null; run.prev = null;
     cam.lastKey = null; cam.undo = null; save(); render(); tick(); sheet('#shMenu', false); sheet('#shStats', false); toast('Tour gelöscht.');
   }
   $('#mClear').onclick = clearTour; $('#stClear').onclick = clearTour;
@@ -1051,13 +1058,14 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   };
 
   /* ---------- Austragen ---------- */
-  var run = { on: false, key: null, hist: [], wl: null, last: 0 };
+  var run = { on: false, key: null, prev: null, hist: [], wl: null, last: 0 };
   function blockKeys() {
     var has = {}; S.letters.forEach(function (l) { has[l.key] = 1; });
     var keys = Object.keys(S.blocks).filter(function (k) { return has[k]; }), so = S.settings.sort;
     keys.sort(function (a, b) {
       if (so === 'az') return S.blocks[a].name.localeCompare(S.blocks[b].name, 'de');
       if (so === 'za') return S.blocks[b].name.localeCompare(S.blocks[a].name, 'de');
+      if (S.settings.spoken) return firstTs(a) - firstTs(b);
       return S.blocks[a].n - S.blocks[b].n;
     });
     return keys;
@@ -1107,8 +1115,9 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     var k = run.key; mutate(cur, function (l) { l.done = true; l.later = 0; });
     beep(true);
     if (!openOf(k).length) {
-      var nk = nextKeyWithOpen(k);
-      if (nk) { run.key = nk; renderRun(); toast('Straße fertig. Weiter: ' + S.blocks[nk].name); }
+      var nk = (run.prev && run.prev !== k && openOf(run.prev).length) ? run.prev : nextKeyWithOpen(k);
+      var back = nk && nk === run.prev; run.prev = null;
+      if (nk) { run.key = nk; renderRun(); var msg = (back ? 'Straße fertig. Zurück zur ' : 'Straße fertig. Weiter: ') + S.blocks[nk].name; toast(msg); runSay(msg); }
     }
   }
   $('#rDone').onclick = runDone;
@@ -1140,15 +1149,62 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   };
   $('#stList').addEventListener('click', function (e) {
     var bt = e.target.closest('button'); if (!bt) return;
-    run.key = bt.dataset.k; sheet('#shStreets', false);
+    switchStreet(bt.dataset.k); sheet('#shStreets', false);
     if (!openOf(run.key).length) { toast('In dieser Straße ist alles erledigt.'); }
     renderRun();
   });
   $('#stClose').onclick = function () { sheet('#shStreets', false); };
+  function switchStreet(k) {          // in eine andere Straße wechseln, die angefangene merken
+    if (run.key && run.key !== k && openOf(run.key).length && !run.prev) run.prev = run.key;
+    if (run.prev === k) run.prev = null;
+    run.key = k;
+  }
+
+  /* ---------- Sprachsteuerung beim Austragen ---------- */
+  function runSay(t) {
+    var h = $('#rHeard'); h.textContent = t; h.style.display = 'block'; clearTimeout(runSay.t); runSay.t = setTimeout(function () { h.style.display = 'none'; }, 4000);
+    if (V.on || S.settings.speech) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  }
+  function applyRunVoice(text) {
+    var t = String(text).toLowerCase().replace(/[,.!?]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    if (/^(erledigt|weiter|fertig|okay|ok|nächste|nächster|eingeworfen|drin)( bitte)?$/.test(t)) { runDone(); return; }
+    if (/^(später|danach|überspringen)$/.test(t)) { $('#rLater').click(); return; }
+    if (/^(zurück|rückgängig|falsch)$/.test(t)) { $('#rUndo').click(); runSay('Rückgängig'); return; }
+    if (/^(umdrehen|umkehren|andersrum)$/.test(t)) { var st = rst(run.key); st.rev = !st.rev; save(); renderRun(); runSay(st.rev ? 'Straße umgekehrt' : 'Normale Richtung'); return; }
+    if (/^(liste|ende|stopp|beenden)$/.test(t)) { closeRun(); return; }
+    var cnt = /^(wie viele|wieviel|noch)/.test(t);
+    var r = P.parseSpeech(t.replace(/^(wie viele|wieviel|noch)( briefe)?( in der| im| in)?\s*/, ''), blockKeys().map(function (k) { return S.blocks[k].name; }));
+    var sname = r.street || (r.ops[0] && r.ops[0].street);
+    if (r.ops.length && !r.ops.every(function (o) { return o.street === sname; })) sname = null;
+    if (sname) {
+      var k = P.norm(sname), open = openOf(k);
+      if (!cnt) {
+        if (!open.length) { runSay(S.blocks[k].name + ' ist schon fertig'); return; }
+        switchStreet(k);
+      }
+      if (r.ops.length && !cnt) { markNrs(k, r.ops); return; }
+      renderRun();
+      runSay(S.blocks[k].name + ': noch ' + sumCount(open) + (sumCount(open) === 1 ? ' Brief' : ' Briefe') + (run.prev && !cnt ? '. Danach zurück zur ' + S.blocks[run.prev].name : ''));
+      return;
+    }
+    if (r.ops.length && run.key) { markNrs(run.key, r.ops); return; }
+    runSay('Nicht verstanden: „' + text + '“'); beep(false);
+  }
+  function markNrs(k, ops) {           // "zwölf erledigt": genannte Hausnummern abhaken
+    var hit = [];
+    ops.forEach(function (o) {
+      var l = lettersOf(k).filter(function (x) { return String(x.nr).toLowerCase() === String(o.nr).toLowerCase() && !x.done; })[0];
+      if (l) { mutate(l, function (x) { x.done = true; x.later = 0; }); hit.push(l.nr); }
+    });
+    if (hit.length) { beep(true); runSay(hit.join(', ') + ' erledigt'); if (!openOf(k).length) { run.key = k; run.last = 0; var nk = (run.prev && openOf(run.prev).length) ? run.prev : nextKeyWithOpen(k); var back = nk === run.prev; run.prev = null; if (nk) { run.key = nk; renderRun(); runSay((back ? 'Straße fertig. Zurück zur ' : 'Straße fertig. Weiter: ') + S.blocks[nk].name); } } }
+    else { runSay('Nummer ' + ops.map(function (o) { return o.nr; }).join(', ') + ' ist hier nicht offen'); beep(false); }
+  }
+  $('#rMic').onclick = function () { $('#vMic').click(); };
   $('#rStop').onclick = function () { closeRun(); if (running()) { S.tour.end = Date.now(); save(); tick(); } showStats(true); };
   function openRun() {
     if (!S.letters.length) { toast('Noch keine Briefe. Erst mit der Kamera erfassen.'); return; }
-    run.on = true; run.hist = []; $('#run').classList.add('on');
+    run.on = true; run.hist = []; run.prev = null; if (S.settings.spoken) run.key = null; $('#run').classList.add('on');
     if (!S.tour.start) { S.tour.start = Date.now(); S.tour.end = null; save(); tick(); }
     startLock(); renderRun();
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { run.wl = w; }).catch(function () {}); } catch (e) {}
@@ -1238,7 +1294,8 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   $('#vSend').onclick = sendText;
   $('#vText').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendText(); } });
 
-  function micUi() { $('#vMic').classList.toggle('on', V.on); }
+  function micUi() { $('#vMic').classList.toggle('on', V.on); $('#rMic').classList.toggle('on', V.on); }
+  function voiceIn(t) { if (run.on) applyRunVoice(t); else applyText(t); }
   function startRec() {
     V.done = {};
     var rec = new SR(); V.rec = rec;
@@ -1247,11 +1304,11 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
       for (var i = e.resultIndex; i < e.results.length; i++) {
         var res = e.results[i], tx = res[0].transcript.trim();
         if (!tx) continue;
-        if (res.isFinal) { clearTimeout(V.it); if (V.done[i] !== tx) { V.done[i] = tx; applyText(tx); } }
+        if (res.isFinal) { clearTimeout(V.it); if (V.done[i] !== tx) { V.done[i] = tx; voiceIn(tx); } }
         else {
-          vSay('„' + tx + '“ …');
+          if (run.on) { var h = $('#rHeard'); h.textContent = '„' + tx + '“ …'; h.style.display = 'block'; } else vSay('„' + tx + '“ …');
           clearTimeout(V.it);
-          (function (idx, t) { V.it = setTimeout(function () { if (V.done[idx] === undefined) { V.done[idx] = t; applyText(t); } }, 1400); })(i, tx);   // falls iOS kein Endergebnis meldet
+          (function (idx, t) { V.it = setTimeout(function () { if (V.done[idx] === undefined) { V.done[idx] = t; voiceIn(t); } }, 1400); })(i, tx);   // falls iOS kein Endergebnis meldet
         }
       }
     };
@@ -1408,7 +1465,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) warn('Neue Version bereit. Hier tippen zum Neuladen. Deine Daten bleiben erhalten.', true); });
   }
-  window.__app = { S: S, total: total, cam: cam, parse: P.parse, run: run, scanText: scanText, resolve: resolveAddr, applyText: applyText, V: V, routeOrder: routeOrder };   // für Tests
+  window.__app = { applyRunVoice: function (t) { applyRunVoice(t); }, S: S, total: total, cam: cam, parse: P.parse, run: run, scanText: scanText, resolve: resolveAddr, applyText: applyText, V: V, routeOrder: routeOrder };   // für Tests
 })();
 </script>
 </body>
