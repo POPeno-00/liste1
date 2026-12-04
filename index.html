@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tourliste">
+<meta name="apple-mobile-web-app-title" content="Tour Guide">
 <meta name="theme-color" content="#0f3d3e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Tourliste</title>
+<title>Tour Guide</title>
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('tl-theme')||'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
 <style>
 :root{--bg:#f3f5f5;--card:#fff;--ink:#14282a;--mut:#5d7274;--pri:#0f6b6e;--pri2:#0b5256;--ok:#1b8a4b;--bad:#c0392b;--line:#d9e1e1}
@@ -170,6 +170,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     </div>
   </div>
   <div id="vNew"><button id="vNewBt"></button></div>
+  <div id="vFix" style="display:none;margin-top:8px"><button id="vFixBt" style="width:100%;background:#d68910"></button></div>
   <div class="vin"><input id="vText" placeholder="oder eintippen: Lindenallee 9" enterkeyhint="send" autocomplete="off"><button id="vSend">OK</button></div>
 </div>
 <main id="main"></main>
@@ -260,7 +261,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     <button class="sec" id="mHelp">Hilfe</button>
     <button class="bad" id="mClear">Neue Tour (alles löschen)</button>
     <button class="sec" id="mClose">Schließen</button>
-    <div style="text-align:center;color:#5d7274;font-size:13px">Tourliste · Version 4 · Stand 3</div>
+    <div style="text-align:center;color:#5d7274;font-size:13px">Tour Guide · Version 5</div>
   </div>
 </div></div>
 
@@ -313,7 +314,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
 </div></div>
 
 <div class="sheet" id="shHelp"><div class="box">
-  <h2>So geht's</h2>
+  <h2>Tour Guide – so geht's</h2>
   <p><b>Route einmal anlegen:</b> Menü, „Route bearbeiten“. Straßen in Laufreihenfolge und je Straße die Hausnummern (z. B. „1-40, 42a“). Oder beim ersten Mal die Briefe in Laufreihenfolge einsprechen, dann merkt sich die App diese Reihenfolge.</p>
   <p><b>Jeden Tag:</b> Mikrofon tippen und sprechen: „Lindenallee 9“. Danach reichen Nummern: „11“, „13“. „12, zwei Briefe“ für zwei Briefe. „zurück“ nimmt den letzten Eintrag weg. Geht Sprache nicht, ins Feld tippen.</p>
   <p><b>Austragen:</b> grüner Knopf. „Erledigt“ springt zur nächsten Hausnummer in deiner Route.</p>
@@ -330,7 +331,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
 (function () {
   'use strict';
   var P = window.AddrParser;
-  var MAX = 250;
+  var MAX = 500, WARN_AT = 470;
   var BLANK = 25;                 // Schärfe-Kennzahl unter diesem Wert: leeres Bild
   var $ = function (s) { return document.querySelector(s); };
   var DEF = { confirmMode: 'banner', dup: 'ask', speech: false, sound: true, keep: false, sort: 'block', route: 'oddeven', pool: true, quality: 'high', tempo: 'fast', camId: '', lock: false, theme: 'dark' };
@@ -499,6 +500,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   function addLetter(a) {
     if (total() >= MAX) { toast('Maximal ' + MAX + ' Briefe erreicht.'); return null; }
     var b = blockFor(a.street);
+    if (total() === WARN_AT) toast('Noch ' + (MAX - WARN_AT) + ' Briefe bis zur Grenze von ' + MAX + '.');
     var l = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), key: P.norm(a.street), street: b.name, nr: a.nr, count: 1, done: false, ts: Date.now(), low: !!a.low };
     if (a.raw) l.raw = a.raw;
     bookAdd(b.name, a.nr, 1); S.letters.push(l); save(); render();
@@ -1218,7 +1220,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   });
 
   /* ---------- Sprachassistent ---------- */
-  var V = { rec: null, on: false, undo: [], pendNew: null, done: {}, it: null };
+  var V = { rec: null, on: false, undo: [], pendNew: null, done: {}, timers: {}, last: 0, fix: null };
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   function vSay(main, hint) { $('#vHeard').textContent = main; if (hint !== undefined) $('#vHint').textContent = hint; }
   function curName() { return S.cur && S.blocks[S.cur] ? S.blocks[S.cur].name : null; }
@@ -1248,6 +1250,11 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     if (cam.undo && cam.undo.id === u.id) cam.undo = null;
     vSay('Zurückgenommen: ' + txt, ''); beep(false);
   }
+  function vUndoSilent() {
+    var u = V.undo.pop(); if (!u) return;
+    var l = S.letters.filter(function (x) { return x.id === u.id; })[0]; if (!l) return;
+    if (u.bumped && l.count > 1) { l.count--; bookAdd(l.street, l.nr, -1); save(); render(); } else removeLetter(u.id);
+  }
   $('#bUndo').onclick = vUndo;
   function applyText(text, ops) {
     var r = ops ? { cmd: null, ops: ops } : P.parseSpeech(text, knownStreets());
@@ -1258,7 +1265,8 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
       if (r.raw) { offerNew(r.raw, []); return; }
       vSay('Nicht verstanden: „' + text + '“', 'Bitte Straße und Nummer sagen, z. B. „Lindenallee 9“'); beep(false); return;
     }
-    var done = [];
+    var done = [], fixOffer = null;
+    $('#vFix').style.display = 'none'; V.fix = null;
     for (var i = 0; i < r.ops.length; i++) {
       var op = r.ops[i], street = op.street;
       if (!street && op.raw) {
@@ -1268,15 +1276,33 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
       if (!street) street = curName();
       if (!street) { vSay('Erst die Straße sagen', 'z. B. „Lindenallee 9“ oder oben die Straße wählen'); beep(false); break; }
       setCur(street);
+      var known = nrsFor(street), nl = String(op.nr).toLowerCase();      // vor dem Eintragen merken, welche Nummern es schon gibt
       var n = addVoice(street, op.nr, op.count);
       if (n) done.push(S.blocks[P.norm(street)].name + ' ' + op.nr + (op.count > 1 ? ' ×' + op.count : ''));
+      if (n && known.length && known.indexOf(nl) < 0) {       // Nummer gibt es in dieser Straße nicht, eine ähnliche aber schon?
+        var nn = nearNr(nl, known); if (nn) fixOffer = { street: S.blocks[P.norm(street)].name, from: op.nr, to: nn, n: n };
+      }
     }
     if (done.length) {
       vSay(done.join(', ') + ' ✓', 'Block ' + S.blocks[S.cur].n + ' · „zurück“ nimmt den letzten weg');
       beep(true); speak('Block ' + S.blocks[S.cur].n + ', ' + r.ops[r.ops.length - 1].nr);
     }
+    if (fixOffer) { V.fix = fixOffer; $('#vFixBt').textContent = fixOffer.from + ' gibt es in ' + fixOffer.street + ' bisher nicht. Meinst du ' + fixOffer.to + '?'; $('#vFix').style.display = 'block'; }
     save();
   }
+  function nrsFor(street) {                       // bekannte Hausnummern einer Straße (Route und Adressbuch)
+    var k = street ? P.norm(street) : S.cur; if (!k) return [];
+    var a = (S.route.st[k] ? S.route.st[k].nrs : []).slice();
+    Object.keys(S.nrs[k] || {}).forEach(function (n) { if (a.indexOf(n) < 0) a.push(n); });
+    return a;
+  }
+  $('#vFixBt').onclick = function () {
+    var f = V.fix; if (!f) return;
+    for (var i = 0; i < f.n; i++) vUndoSilent();
+    addVoice(f.street, f.to, f.n);
+    $('#vFix').style.display = 'none'; V.fix = null; save();
+    vSay(f.street + ' ' + f.to + ' ✓ (statt ' + f.from + ')', ''); beep(true);
+  };
   function offerNew(raw, rest) {
     V.pendNew = { raw: raw, ops: rest };
     vSay('Unbekannte Straße: ' + raw, 'Neu anlegen oder nochmal sagen');
@@ -1295,20 +1321,33 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   $('#vText').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendText(); } });
 
   function micUi() { $('#vMic').classList.toggle('on', V.on); $('#rMic').classList.toggle('on', V.on); }
-  function voiceIn(t) { if (run.on) applyRunVoice(t); else applyText(t); }
+  function voiceIn(t) { V.last = Date.now(); if (run.on) applyRunVoice(t); else applyText(t); }
+  // Ergebnis einer Erkennungs-Zeile nur einmal verbuchen. Kam erst das vorläufige (Ersatz nach 1,4 s) und dann ein anderes
+  // endgültiges Ergebnis, wird das vorläufige still zurückgenommen und das endgültige eingetragen.
+  function commit(idx, t, isFinal) {
+    var d = V.done[idx];
+    if (!d) { var s0 = V.undo.length; voiceIn(t); V.done[idx] = { t: t, from: s0, to: V.undo.length, fin: isFinal }; return; }
+    if (d.fin || d.t === t) return;
+    d.fin = true;
+    if (run.on) return;                                         // beim Austragen: kurze Befehle, vorläufig gilt
+    if (V.undo.length === d.to) { for (var k = d.to; k > d.from; k--) vUndoSilent(); var s1 = V.undo.length; voiceIn(t); d.t = t; d.to = V.undo.length; d.from = s1; }
+  }
+  function alts(res) { var a = []; for (var j = 0; j < res.length; j++) a.push(res[j].transcript); return a; }
   function startRec() {
-    V.done = {};
+    V.done = {}; V.timers = {};
     var rec = new SR(); V.rec = rec;
-    rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true;
+    rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 3;
     rec.onresult = function (e) {
+      V.last = Date.now();
       for (var i = e.resultIndex; i < e.results.length; i++) {
-        var res = e.results[i], tx = res[0].transcript.trim();
+        var res = e.results[i];
+        var tx = run.on ? String(res[0].transcript || '').trim() : P.pickSpeech(alts(res), knownStreets(), nrsFor);
         if (!tx) continue;
-        if (res.isFinal) { clearTimeout(V.it); if (V.done[i] !== tx) { V.done[i] = tx; voiceIn(tx); } }
+        if (res.isFinal) { clearTimeout(V.timers[i]); commit(i, tx, true); }
         else {
           if (run.on) { var h = $('#rHeard'); h.textContent = '„' + tx + '“ …'; h.style.display = 'block'; } else vSay('„' + tx + '“ …');
-          clearTimeout(V.it);
-          (function (idx, t) { V.it = setTimeout(function () { if (V.done[idx] === undefined) { V.done[idx] = t; voiceIn(t); } }, 1400); })(i, tx);   // falls iOS kein Endergebnis meldet
+          clearTimeout(V.timers[i]);
+          (function (idx, t) { V.timers[idx] = setTimeout(function () { if (!V.done[idx]) commit(idx, t, false); }, 1400); })(i, tx);   // falls iOS kein Endergebnis meldet
         }
       }
     };
@@ -1318,13 +1357,22 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
       else if (e.error === 'audio-capture') { V.on = false; vSay('Kein Mikrofon gefunden', 'Unten eintippen.'); }
       micUi();
     };
-    rec.onend = function () { if (V.on) setTimeout(function () { if (V.on) { try { startRec(); } catch (x) { V.on = false; micUi(); } } }, 250); else micUi(); };
+    rec.onend = function () {
+      if (V.on && Date.now() - V.last > 30000) { micOff('Mikrofon aus (30 Sekunden Ruhe). Zum Weitersprechen antippen.'); return; }
+      if (V.on) setTimeout(function () { if (V.on) { try { startRec(); } catch (x) { V.on = false; micUi(); } } }, 250); else micUi();
+    };
     rec.start();
   }
+  function micOff(msg) {
+    V.on = false; try { if (V.rec) V.rec.stop(); } catch (e) {} micUi();
+    if (msg) { if (run.on) runSay(msg); else vSay(msg, ''); }
+  }
+  setInterval(function () { if (V.on && Date.now() - V.last > 30000) micOff('Mikrofon aus (30 Sekunden Ruhe). Zum Weitersprechen antippen.'); }, 5000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && V.on) micOff('Mikrofon aus'); });   // iPhone wieder frei, z. B. für Anrufe
   $('#vMic').onclick = function () {
     if (!SR) { vSay('Spracherkennung hier nicht verfügbar', 'Ins Feld tippen und das Mikrofon der Tastatur nutzen.'); $('#vText').focus(); return; }
     if (V.on) { V.on = false; try { V.rec.stop(); } catch (e) {} micUi(); vSay('Mikrofon aus', ''); return; }
-    V.on = true; micUi(); vSay('Ich höre zu …', curName() ? 'Straße: ' + curName() + ' · jetzt Nummern sagen' : 'Straße und Nummer sagen');
+    V.on = true; V.last = Date.now(); micUi(); vSay('Ich höre zu …', curName() ? 'Straße: ' + curName() + ' · jetzt Nummern sagen' : 'Straße und Nummer sagen');
     try { startRec(); } catch (e) { V.on = false; micUi(); vSay('Spracherkennung konnte nicht starten', 'Unten eintippen.'); }
   };
 
@@ -1465,7 +1513,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) warn('Neue Version bereit. Hier tippen zum Neuladen. Deine Daten bleiben erhalten.', true); });
   }
-  window.__app = { applyRunVoice: function (t) { applyRunVoice(t); }, S: S, total: total, cam: cam, parse: P.parse, run: run, scanText: scanText, resolve: resolveAddr, applyText: applyText, V: V, routeOrder: routeOrder };   // für Tests
+  window.__app = { commit: function (i, t, f) { commit(i, t, f); }, V2: function () { return V; }, applyRunVoice: function (t) { applyRunVoice(t); }, S: S, total: total, cam: cam, parse: P.parse, run: run, scanText: scanText, resolve: resolveAddr, applyText: applyText, V: V, routeOrder: routeOrder };   // für Tests
 })();
 </script>
 </body>

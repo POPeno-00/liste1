@@ -237,7 +237,28 @@
     return { cmd: null, ops: ops };
   }
 
-  const api = { norm: norm, lev: lev, matchKnown: matchKnown, parse: parse, parseSpeech: parseSpeech, matchStreet: matchStreet, wordNum: wordNum,
+  // Aus mehreren Hör-Varianten der Spracherkennung die nehmen, die am besten zur Route passt.
+  // alts: Texte (beste zuerst), streets: bekannte Straßennamen, nrsFor(straße|null): bekannte Hausnummern dieser Straße
+  function pickSpeech(alts, streets, nrsFor) {
+    let best = null, bestScore = -Infinity;
+    (alts || []).forEach(function (text, i) {
+      text = String(text || '').trim(); if (!text) return;
+      const r = parseSpeech(text, streets || []);
+      let sc = -i * 0.5;                                     // Reihenfolge des iPhones zählt ein wenig
+      if (r.cmd) sc += 3;
+      else if (!r.ops.length) sc += r.street ? 2 : -3;
+      r.ops.forEach(function (o) {
+        sc += 1;
+        if (o.street) sc += 3; else if (o.raw) sc -= 2;
+        const known = nrsFor ? (nrsFor(o.street) || []) : [];
+        if (known.map(function (x) { return String(x).toLowerCase(); }).indexOf(String(o.nr).toLowerCase()) >= 0) sc += 3;
+      });
+      if (sc > bestScore) { best = text; bestScore = sc; }
+    });
+    return best === null ? '' : best;
+  }
+
+  const api = { norm: norm, lev: lev, matchKnown: matchKnown, parse: parse, parseSpeech: parseSpeech, pickSpeech: pickSpeech, matchStreet: matchStreet, wordNum: wordNum,
                 addrKey: addrKey, cmpNr: cmpNr, sortNumbers: sortNumbers, nrParts: nrParts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AddrParser = api;

@@ -1,6 +1,6 @@
 {
-  "name": "Tourliste",
-  "short_name": "Tourliste",
+  "name": "Tour Guide",
+  "short_name": "Tour Guide",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
