@@ -179,6 +179,10 @@
     const r = below100(w);
     return r ? r : null;
   }
+  // Kategorie-Wörter hinter einer Hausnummer (Brief ist Standard und wird über die Knöpfe gewählt)
+  const CAT = { 'groß': 'gross', gross: 'gross', 'großbrief': 'gross', 'großbriefe': 'gross', grossbrief: 'gross', grossbriefe: 'gross',
+                katalog: 'katalog', kataloge: 'katalog', paket: 'paket', pakete: 'paket', 'päckchen': 'paket', paeckchen: 'paket' };
+  const CAT_BEFORE = { 'großbrief': 1, grossbrief: 1, katalog: 1, paket: 1, 'päckchen': 1 };   // dürfen auch vor der Nummer stehen ("groß" nicht: Großer Weg)
   const FILL = { nummer: 1, hausnummer: 1, nr: 1, und: 1, noch: 1, dann: 1, bitte: 1, plus: 1, die: 1, der: 1, in: 1, im: 1, ist: 1 };
   const UNDO = /^(zurück|rückgängig|falsch|löschen|weg|zurueck)$/;
 
@@ -211,7 +215,7 @@
       if (w === 'doppelt') return { cnt: 2 };
       return { w: w };
     });
-    const ops = []; let words = [], street = null, raw = null, last = null;
+    const ops = []; let words = [], street = null, raw = null, last = null, pendCat = null;
     function flushWords() {
       if (!words.length) return;
       const r = words.join(' '); words = [];
@@ -222,6 +226,8 @@
       const k = toks[i];
       if (k.w !== undefined) {
         if (k.w === 'brief' || k.w === 'briefe' || k.w === 'mal' || FILL[k.w]) continue;
+        if (CAT[k.w] && last && !words.length) { last.cat = CAT[k.w]; continue; }      // "16 Paket"
+        if (CAT_BEFORE[k.w] && !words.length) { pendCat = CAT[k.w]; continue; }           // "Paket Lindenallee 9", "Paket 16"
         if (/^[a-h]$/.test(k.w) && last && !/[a-h]$/.test(last.nr)) { last.nr += k.w; continue; }   // "12 a"
         words.push(k.w); continue;
       }
@@ -229,8 +235,10 @@
       const nx = toks[i + 1] || {}, pv = toks[i - 1] || {};
       const num = parseInt(k.n, 10);
       if (last && /^\d+$/.test(k.n) && num <= 20 && ((nx.w === 'brief' || nx.w === 'briefe') || pv.w === 'mal')) { last.count = num; continue; }
+      if (last && /^\d+$/.test(k.n) && num <= 20 && nx.w && CAT[nx.w] && nx.w !== 'groß' && nx.w !== 'gross') { last.count = num; last.cat = CAT[nx.w]; i++; continue; }   // "16, zwei Pakete"
       flushWords();
       last = { street: street, raw: raw, nr: k.n, count: 1 };
+      if (pendCat) { last.cat = pendCat; pendCat = null; }
       ops.push(last);
     }
     if (!ops.length && words.length) { flushWords(); return { cmd: null, ops: [], street: street, raw: raw }; }  // nur Straße gesagt

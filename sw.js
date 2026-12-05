@@ -1,6 +1,6 @@
 /* Service Worker: legt alle Dateien beim ersten Öffnen auf dem Gerät ab,
    danach startet die App ohne Internet. Bei jeder Änderung an der App VERSION erhöhen. */
-const VERSION = 'tourliste-v5';
+const VERSION = 'tourliste-v6';
 const FILES = [
   './', 'index.html', 'parser.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png',

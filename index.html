@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tour Guide">
+<meta name="apple-mobile-web-app-title" content="Tourpilot">
 <meta name="theme-color" content="#0f3d3e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Tour Guide</title>
+<title>Tourpilot</title>
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('tl-theme')||'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
 <style>
 :root{--bg:#f3f5f5;--card:#fff;--ink:#14282a;--mut:#5d7274;--pri:#0f6b6e;--pri2:#0b5256;--ok:#1b8a4b;--bad:#c0392b;--line:#d9e1e1}
@@ -149,6 +149,15 @@ html[data-theme=dark] header button{background:#e2eced}
 html[data-theme=dark] .row.low{background:#3a3214}
 html[data-theme=dark] #rChips button{background:#162022}
 html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-color:#1f4d39}
+#vCats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+#vCats button{padding:9px 2px;font-size:14px;background:#e3eaea;color:var(--ink);border:2px solid transparent}
+#vCats button.on{color:#fff;border-color:rgba(0,0,0,.15)}
+#vCats button.on[data-c=brief]{background:var(--pri)}#vCats button.on[data-c=gross]{background:#2f6fb5}
+#vCats button.on[data-c=katalog]{background:#7a4fb0}#vCats button.on[data-c=paket]{background:#c26a12}
+html[data-theme=dark] #vCats button{background:#243235}
+.cat{display:inline-block;border-radius:7px;padding:0 7px;margin-left:6px;font-size:13px;font-weight:700;color:#fff;vertical-align:2px}
+.cat-gross{background:#2f6fb5}.cat-katalog{background:#7a4fb0}.cat-paket{background:#c26a12}.cat-brief{background:var(--pri)}
+#rCnt .cat{font-size:18px;padding:2px 10px;margin:2px}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#14282af0;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;display:none;max-width:90%;text-align:center}
 </style>
 </head>
@@ -169,6 +178,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
       <select id="vStreet" aria-label="Aktuelle Straße"></select>
     </div>
   </div>
+  <div id="vCats" role="group" aria-label="Kategorie"><button data-c="brief" class="on">Brief</button><button data-c="gross">Großbrief</button><button data-c="katalog">Katalog</button><button data-c="paket">Paket</button></div>
   <div id="vNew"><button id="vNewBt"></button></div>
   <div id="vFix" style="display:none;margin-top:8px"><button id="vFixBt" style="width:100%;background:#d68910"></button></div>
   <div class="vin"><input id="vText" placeholder="oder eintippen: Lindenallee 9" enterkeyhint="send" autocomplete="off"><button id="vSend">OK</button></div>
@@ -228,8 +238,9 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   <div class="f"><label>Straße</label><input id="rvStreet" autocapitalize="words" autocomplete="off"></div>
   <div class="f2">
     <div class="f"><label>Hausnummer</label><input id="rvNr" autocomplete="off"></div>
-    <div class="f"><label>Anzahl Briefe</label><input id="rvCount" inputmode="numeric" value="1" autocomplete="off"></div>
+    <div class="f"><label>Anzahl</label><input id="rvCount" inputmode="numeric" value="1" autocomplete="off"></div>
   </div>
+  <div class="f"><label>Art</label><select id="rvCat"><option value="brief">Brief</option><option value="gross">Großbrief</option><option value="katalog">Katalog</option><option value="paket">Paket</option></select></div>
   <div id="rvHint" style="display:none;margin:0 0 8px"><button class="sec" id="rvHintBt" style="width:100%"></button></div>
   <div class="btns"><button class="sec" id="rvNo">Verwerfen</button><button id="rvYes">Übernehmen</button></div>
   <div class="btns" id="rvDelRow" style="display:none"><button class="bad" id="rvDel">Eintrag löschen</button></div>
@@ -261,7 +272,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     <button class="sec" id="mHelp">Hilfe</button>
     <button class="bad" id="mClear">Neue Tour (alles löschen)</button>
     <button class="sec" id="mClose">Schließen</button>
-    <div style="text-align:center;color:#5d7274;font-size:13px">Tour Guide · Version 5</div>
+    <div style="text-align:center;color:#5d7274;font-size:13px">Tourpilot · Version 6</div>
   </div>
 </div></div>
 
@@ -314,9 +325,10 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
 </div></div>
 
 <div class="sheet" id="shHelp"><div class="box">
-  <h2>Tour Guide – so geht's</h2>
+  <h2>Tourpilot – so geht's</h2>
   <p><b>Route einmal anlegen:</b> Menü, „Route bearbeiten“. Straßen in Laufreihenfolge und je Straße die Hausnummern (z. B. „1-40, 42a“). Oder beim ersten Mal die Briefe in Laufreihenfolge einsprechen, dann merkt sich die App diese Reihenfolge.</p>
   <p><b>Jeden Tag:</b> Mikrofon tippen und sprechen: „Lindenallee 9“. Danach reichen Nummern: „11“, „13“. „12, zwei Briefe“ für zwei Briefe. „zurück“ nimmt den letzten Eintrag weg. Geht Sprache nicht, ins Feld tippen.</p>
+  <p><b>Art wählen:</b> Unter dem Mikrofon Brief, Großbrief, Katalog oder Paket tippen. Die Wahl bleibt, bis du umschaltest. Für eine einzelne Ausnahme das Wort hinter die Nummer sagen: „16 Paket“, „12 groß“, „14, zwei Kataloge“.</p>
   <p><b>Austragen:</b> grüner Knopf. „Erledigt“ springt zur nächsten Hausnummer in deiner Route.</p>
   <p><b>Neue Tour:</b> Menü. Die Briefe werden gelöscht, die Route bleibt.</p>
   <p style="color:var(--mut);font-size:14px">Die Kamera ist im Menü. Alle Daten bleiben auf diesem Gerät.</p>
@@ -335,8 +347,8 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   var BLANK = 25;                 // Schärfe-Kennzahl unter diesem Wert: leeres Bild
   var $ = function (s) { return document.querySelector(s); };
   var DEF = { confirmMode: 'banner', dup: 'ask', speech: false, sound: true, keep: false, sort: 'block', route: 'oddeven', pool: true, quality: 'high', tempo: 'fast', camId: '', lock: false, theme: 'dark' };
-  var S = { letters: [], blocks: {}, nextBlock: 1, tour: { start: null, end: null }, expected: null, nrs: null, alias: null, route: null, cur: null, settings: Object.assign({}, DEF) };
-  var filt = { street: '', nr: '' };
+  var S = { cat: 'brief', letters: [], blocks: {}, nextBlock: 1, tour: { start: null, end: null }, expected: null, nrs: null, alias: null, route: null, cur: null, settings: Object.assign({}, DEF) };
+  var filt = { street: '', nr: '', cat: '' };
   var hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 
   /* ---------- Speichern (IndexedDB) ---------- */
@@ -366,7 +378,8 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     S.letters.forEach(function (l) {
       delete l.plz; delete l.city;
       l.count = l.count > 0 ? l.count : 1;
-      var k = l.key + '|' + String(l.nr).toLowerCase();
+      if (!l.cat) l.cat = 'brief';
+      var k = l.key + '|' + String(l.nr).toLowerCase() + '|' + l.cat;
       if (seen[k]) { seen[k].count += l.count; if (!l.done) seen[k].done = false; }
       else { seen[k] = l; out.push(l); }
     });
@@ -374,6 +387,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     S.settings = Object.assign({}, DEF, S.settings);
     delete S.settings.confirm;
     if (S.expected === undefined) S.expected = null;
+    if (CATS.indexOf(S.cat) < 0) S.cat = 'brief';
     if (!S.alias || typeof S.alias !== 'object') S.alias = {};
     S.alias.street = S.alias.street || {}; S.alias.nr = S.alias.nr || {};
     if (!S.nrs || typeof S.nrs !== 'object') { S.nrs = {}; S.letters.forEach(function (l) { bookAdd(l.street, l.nr, l.count); }); }
@@ -422,6 +436,15 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   }
 
   /* ---------- Daten ---------- */
+  var CATS = ['brief', 'gross', 'katalog', 'paket'];
+  var CATN = { brief: ['Brief', 'Briefe'], gross: ['Großbrief', 'Großbriefe'], katalog: ['Katalog', 'Kataloge'], paket: ['Paket', 'Pakete'] };
+  function catOf(l) { return l.cat || 'brief'; }
+  function catWord(c, n) { return CATN[c][n === 1 ? 0 : 1]; }
+  function catBadge(c) { return c === 'brief' ? '' : '<span class="cat cat-' + c + '">' + CATN[c][0] + '</span>'; }
+  function catSummary(list) {      // "2 Briefe · 1 Paket"
+    var n = {}; list.forEach(function (l) { n[catOf(l)] = (n[catOf(l)] || 0) + l.count; });
+    return CATS.filter(function (c) { return n[c]; }).map(function (c) { return n[c] + ' ' + catWord(c, n[c]); }).join(' · ');
+  }
   function total() { return S.letters.reduce(function (n, l) { return n + l.count; }, 0); }
   function knownStreets() { return Object.keys(S.blocks).map(function (k) { return S.blocks[k].name; }); }
   function blockFor(street, fixed) {
@@ -494,14 +517,14 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     return st.rev ? out.reverse() : out;
   }
   function findLetter(a) {
-    var key = P.norm(a.street), nr = String(a.nr).toLowerCase();
-    return S.letters.filter(function (l) { return l.key === key && String(l.nr).toLowerCase() === nr; })[0];
+    var key = P.norm(a.street), nr = String(a.nr).toLowerCase(), c = a.cat || S.cat || 'brief';
+    return S.letters.filter(function (l) { return l.key === key && String(l.nr).toLowerCase() === nr && catOf(l) === c; })[0];
   }
   function addLetter(a) {
     if (total() >= MAX) { toast('Maximal ' + MAX + ' Briefe erreicht.'); return null; }
     var b = blockFor(a.street);
     if (total() === WARN_AT) toast('Noch ' + (MAX - WARN_AT) + ' Briefe bis zur Grenze von ' + MAX + '.');
-    var l = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), key: P.norm(a.street), street: b.name, nr: a.nr, count: 1, done: false, ts: Date.now(), low: !!a.low };
+    var l = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), key: P.norm(a.street), street: b.name, nr: a.nr, cat: a.cat || S.cat || 'brief', count: 1, done: false, ts: Date.now(), low: !!a.low };
     if (a.raw) l.raw = a.raw;
     bookAdd(b.name, a.nr, 1); S.letters.push(l); save(); render();
     return { letter: l, block: b };
@@ -566,7 +589,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   function dedupe() {       // gleiche Straße und Nummer zusammenfassen
     var seen = {}, out = [];
     S.letters.forEach(function (l) {
-      var k = l.key + '|' + String(l.nr).toLowerCase();
+      var k = l.key + '|' + String(l.nr).toLowerCase() + '|' + catOf(l);
       if (seen[k]) { seen[k].count += l.count; seen[k].done = seen[k].done && l.done; if (cam && cam.undo && cam.undo.id === l.id) cam.undo = { id: seen[k].id, bumped: true }; }
       else { seen[k] = l; out.push(l); }
     });
@@ -574,7 +597,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   }
 
   /* ---------- Liste ---------- */
-  function cntText() { var t = total(); return S.expected ? (t >= S.expected ? '✓ ' : '') + t + ' / ' + S.expected + ' Briefe' : t + ' / ' + MAX + ' Briefe'; }
+  function cntText() { var t = total(); return S.expected ? (t >= S.expected ? '✓ ' : '') + t + ' / ' + S.expected + ' Sendungen' : t + ' / ' + MAX + ' Sendungen'; }
   function render() {
     $('#cnt').textContent = cntText();
     $('#cCnt').textContent = S.expected ? total() + ' von ' + S.expected : total() + ' / ' + MAX;
@@ -599,22 +622,24 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
       '<div><label>Hausnummer filtern</label><input id="fNr" value="' + esc(filt.nr) + '" placeholder="z. B. 12" inputmode="numeric" autocomplete="off"></div>' +
       '<div><label>Straßen sortieren</label><select id="sSort"><option value="block">Wie Route</option><option value="az">A bis Z</option><option value="za">Z bis A</option></select></div>' +
       '<div><label>Laufweg</label><button class="sec" id="tRoute" style="width:100%;padding:10px">Route bearbeiten</button></div>' +
+      '<div><label>Art zeigen</label><select id="fCat"><option value="">Alle</option><option value="brief">Briefe</option><option value="gross">Großbriefe</option><option value="katalog">Kataloge</option><option value="paket">Pakete</option></select></div>' +
       '</div>';
     var body = keys.map(function (k) {
       var list = groups[k] || [];
       var shown = fn ? list.filter(function (l) { return String(l.nr).toLowerCase().indexOf(fn) === 0; }) : list;
+      if (filt.cat) shown = shown.filter(function (l) { return catOf(l) === filt.cat; });
       shown = routeOrder(k, shown, function (l) { return l.nr; });
-      if (fn && !shown.length) return '';
-      return '<details class="blk" id="b' + S.blocks[k].n + '" open><summary><span class="nr">' + S.blocks[k].n + '</span><span class="sum">' + esc(S.blocks[k].name) + '<br><small>' + sum(list, function () { return true; }) + ' Briefe, ' + sum(list, function (l) { return l.done; }) + ' erledigt</small></span></summary>' +
+      if ((fn || filt.cat) && !shown.length) return '';
+      return '<details class="blk" id="b' + S.blocks[k].n + '" open><summary><span class="nr">' + S.blocks[k].n + '</span><span class="sum">' + esc(S.blocks[k].name) + '<br><small>' + (catSummary(list) || '0 Briefe') + ' · ' + sum(list, function (l) { return l.done; }) + ' erledigt</small></span></summary>' +
         shown.map(function (l) {
-          return '<div class="row' + (l.done ? ' done' : '') + (l.low ? ' low' : '') + '" data-id="' + l.id + '"><input type="checkbox" class="ck"' + (l.done ? ' checked' : '') + '><div class="a edit"><b>' + esc(l.nr) + '</b>' + (l.count > 1 ? '<span class="cn">×' + l.count + '</span>' : '') + '</div><button class="x" aria-label="Löschen">✕</button></div>';
+          return '<div class="row' + (l.done ? ' done' : '') + (l.low ? ' low' : '') + '" data-id="' + l.id + '"><input type="checkbox" class="ck"' + (l.done ? ' checked' : '') + '><div class="a edit"><b>' + esc(l.nr) + '</b>' + (l.count > 1 ? '<span class="cn">×' + l.count + '</span>' : '') + catBadge(catOf(l)) + '</div><button class="x" aria-label="Löschen">✕</button></div>';
         }).join('') + '</details>';
     }).join('');
     var m = $('#main');
     var keepFocus = document.activeElement && document.activeElement.id;
     var pos = keepFocus ? document.activeElement.selectionStart : null;
     m.innerHTML = chips + tools + (body || '<div class="empty">Noch keine Briefe.<br>Tippe aufs Mikrofon und sag zum Beispiel „Lindenallee 9“.</div>');
-    $('#sSort').value = S.settings.sort;
+    $('#sSort').value = S.settings.sort; if ($('#fCat')) $('#fCat').value = filt.cat || '';
     if (typeof renderStreetSel === 'function' && document.activeElement !== $('#vStreet')) renderStreetSel();
     if (keepFocus === 'fStreet' || keepFocus === 'fNr') { var e = $('#' + keepFocus); e.focus(); try { e.setSelectionRange(pos, pos); } catch (x) {} }
   }
@@ -624,6 +649,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   });
   $('#main').addEventListener('change', function (e) {
     if (e.target.id === 'sSort') { S.settings.sort = e.target.value; save(); render(); }
+    if (e.target.id === 'fCat') { filt.cat = e.target.value; render(); }
     if (e.target.classList.contains('ck')) {
       var id = e.target.closest('.row').dataset.id;
       S.letters.forEach(function (l) { if (l.id === id) l.done = e.target.checked; }); save(); render();
@@ -636,7 +662,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     if (e.target.classList.contains('x')) { if (confirm('Diesen Eintrag löschen?')) removeLetter(id); }
     else if (e.target.closest('.edit')) {
       var l = S.letters.filter(function (x) { return x.id === id; })[0];
-      if (l) openReview({ street: l.street, nr: l.nr, count: l.count }, { edit: id });
+      if (l) openReview({ street: l.street, nr: l.nr, count: l.count, cat: catOf(l) }, { edit: id });
     }
   });
 
@@ -651,7 +677,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     rv = { opt: opt || {} };
     fillStreetList();
     $('#rvTitle').textContent = rv.opt.edit ? 'Eintrag ändern' : (rv.opt.manual ? 'Adresse eintragen' : 'Adresse prüfen');
-    $('#rvStreet').value = a.street || ''; $('#rvNr').value = a.nr || ''; $('#rvCount').value = a.count || 1;
+    $('#rvStreet').value = a.street || ''; $('#rvNr').value = a.nr || ''; $('#rvCount').value = a.count || 1; $('#rvCat').value = a.cat || S.cat || 'brief';
     var hh = $('#rvHint'); if (rv.opt.hint) { $('#rvHintBt').textContent = 'Meinst du ' + rv.opt.hint + '?'; hh.style.display = 'block'; } else hh.style.display = 'none';
     $('#rvDelRow').style.display = rv.opt.edit ? 'flex' : 'none';
     $('#rvNo').textContent = rv.opt.edit ? 'Abbrechen' : 'Verwerfen';
@@ -660,7 +686,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   function closeReview() { sheet('#shReview', false); var cb = rv && rv.opt.after; rv = null; if (cb) cb(); }
   $('#rvHintBt').onclick = function () { if (rv && rv.opt.hint) { $('#rvNr').value = rv.opt.hint; $('#rvHint').style.display = 'none'; } };
   $('#rvYes').onclick = function () {
-    var a = { street: $('#rvStreet').value.trim(), nr: $('#rvNr').value.trim().replace(/\s+/g, '') };
+    var a = { street: $('#rvStreet').value.trim(), nr: $('#rvNr').value.trim().replace(/\s+/g, ''), cat: $('#rvCat').value };
     var cnt = parseInt($('#rvCount').value, 10); if (!(cnt >= 1)) cnt = 1;
     if (!a.street || !a.nr) { toast('Bitte Straße und Hausnummer ausfüllen.'); return; }
     var kn = P.matchKnown(a.street, knownStreets()); if (kn) a.street = kn;
@@ -674,7 +700,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
           if (P.norm(l.raw.street) !== P.norm(a.street)) learnStreet(l.raw.street, b.name);
           else if (String(l.raw.nr).toLowerCase() !== String(a.nr).toLowerCase()) learnNr(b.name, l.raw.nr, a.nr);
         }
-        l.key = P.norm(a.street); l.street = b.name; l.nr = a.nr; l.count = cnt; l.low = false;
+        l.key = P.norm(a.street); l.street = b.name; l.nr = a.nr; l.count = cnt; l.low = false; l.cat = a.cat;
         bookAdd(l.street, l.nr, l.count);
       });
       dedupe(); pruneBlocks(); save(); render(); closeReview();
@@ -737,7 +763,8 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     var s = stats();
     $('#stTitle').textContent = fin ? 'Tour beendet' : 'Statistik';
     var exp = S.expected ? '<span>Erwartet</span><b>' + S.expected + (s.n < S.expected ? ' (es fehlen ' + (S.expected - s.n) + ')' : (s.n > S.expected ? ' (' + (s.n - S.expected) + ' mehr)' : ' ✓')) + '</b>' : '';
-    $('#stBody').innerHTML = '<span>Dauer</span><b>' + fmt(s.sec) + '</b><span>Briefe</span><b>' + s.n + '</b>' + exp + '<span>Adressen</span><b>' + s.addr + '</b><span>Straßen</span><b>' + s.streets + '</b><span>Erledigt</span><b>' + s.done + ' von ' + s.n + '</b><span>Zeit pro Brief</span><b>' + (s.n ? fmt(s.per) : '–') + '</b>';
+    var pc = CATS.map(function (c) { var n = S.letters.reduce(function (a, l) { return a + (catOf(l) === c ? l.count : 0); }, 0); return n ? '<span>– ' + CATN[c][1] + '</span><b>' + n + '</b>' : ''; }).join('');
+    $('#stBody').innerHTML = '<span>Dauer</span><b>' + fmt(s.sec) + '</b><span>Sendungen</span><b>' + s.n + '</b>' + pc + exp + '<span>Adressen</span><b>' + s.addr + '</b><span>Straßen</span><b>' + s.streets + '</b><span>Erledigt</span><b>' + s.done + ' von ' + s.n + '</b><span>Zeit pro Sendung</span><b>' + (s.n ? fmt(s.per) : '–') + '</b>';
     sheet('#shMenu', false); sheet('#shStats', true);
   }
 
@@ -770,9 +797,9 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   }
   $('#mClear').onclick = clearTour; $('#stClear').onclick = clearTour;
   function exportCsv() {
-    var rows = [['Block', 'Strasse', 'Hausnummer', 'Anzahl', 'Erledigt']];
+    var rows = [['Block', 'Strasse', 'Hausnummer', 'Art', 'Anzahl', 'Erledigt']];
     var byBlock = []; S.route.order.forEach(function (k) { byBlock = byBlock.concat(routeOrder(k, S.letters.filter(function (l) { return l.key === k; }), function (l) { return l.nr; })); });
-    byBlock.forEach(function (l) { rows.push([S.blocks[l.key].n, l.street, l.nr, l.count, l.done ? 'ja' : 'nein']); });
+    byBlock.forEach(function (l) { rows.push([S.blocks[l.key].n, l.street, l.nr, CATN[catOf(l)][0], l.count, l.done ? 'ja' : 'nein']); });
     var s = stats();
     rows.push([]); rows.push(['Dauer', fmt(s.sec)]); rows.push(['Briefe', s.n]); if (S.expected) rows.push(['Erwartet', S.expected]); rows.push(['Strassen', s.streets]); rows.push(['Sekunden pro Brief', Math.round(s.per)]);
     var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
@@ -1096,25 +1123,40 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     $('#rAll').style.display = fin ? 'block' : 'none';
     ['#rBlock', '#rLeft', '#rNr', '#rCnt', '#rNext', '#rChips'].forEach(function (id) { $(id).style.display = fin ? 'none' : ''; });
     $('#rDone').style.visibility = fin ? 'hidden' : 'visible'; $('#rLater').style.visibility = fin ? 'hidden' : 'visible';
-    if (fin) { updateLock('Alles ausgetragen', 'Tourliste', done + ' von ' + all + ' erledigt'); return; }
+    if (fin) { updateLock('Alles ausgetragen', 'Tourpilot', done + ' von ' + all + ' erledigt'); return; }
     var b = S.blocks[run.key], open = openOf(run.key), cur = open[0], all2 = lettersOf(run.key);
+    var grp = groupOf(run.key, cur.nr).filter(function (l) { return !l.done; }), gsum = sumCount(grp), nrs = openNrs(run.key);
+    var hasPkg = grp.some(function (l) { return catOf(l) === 'paket'; });
     $('#rBlock').innerHTML = '<span class="nr">' + b.n + '</span> ' + esc(b.name) + '<button class="sec" id="rRev" aria-label="Straße umkehren">⇅</button>';
-    $('#rLeft').textContent = 'noch ' + sumCount(open) + ' von ' + sumCount(all2) + ' Briefen in dieser Straße';
-    $('#rNr').textContent = cur.nr;
-    $('#rCnt').textContent = cur.count > 1 ? cur.count + ' Briefe' : (cur.later ? 'von vorhin zurückgestellt' : '');
-    $('#rNext').textContent = open.length > 1 ? 'danach: ' + open.slice(1, 4).map(function (l) { return l.nr + (l.count > 1 ? ' ×' + l.count : ''); }).join(', ') : 'letzte Hausnummer in dieser Straße';
-    $('#rDone').textContent = cur.count > 1 ? 'Erledigt (' + cur.count + ')' : 'Erledigt';
-    updateLock(cur.nr + (cur.count > 1 ? '  ×' + cur.count : ''), b.name, done + ' von ' + all + ' erledigt · noch ' + sumCount(open) + ' hier');
+    $('#rLeft').textContent = 'noch ' + sumCount(open) + ' von ' + sumCount(all2) + ' Sendungen in dieser Straße';
+    $('#rNr').textContent = cur.nr; $('#rNr').style.color = hasPkg ? '#c26a12' : '';
+    $('#rCnt').innerHTML = (grp.length === 1 && catOf(grp[0]) === 'brief' && gsum === 1) ? (cur.later ? 'von vorhin zurückgestellt' : '')
+      : grp.slice().sort(function (x, y) { return CATS.indexOf(catOf(x)) - CATS.indexOf(catOf(y)); }).map(function (l) { return '<span class="cat cat-' + catOf(l) + '">' + l.count + ' ' + catWord(catOf(l), l.count) + '</span>'; }).join(' ');
+    $('#rNext').textContent = nrs.length > 1 ? 'danach: ' + nrs.slice(1, 4).join(', ') : 'letzte Hausnummer in dieser Straße';
+    $('#rDone').textContent = gsum > 1 ? 'Erledigt (' + gsum + ')' : 'Erledigt';
+    updateLock(cur.nr + (gsum > 1 || catOf(cur) !== 'brief' ? '  · ' + catSummary(grp) : ''), b.name, done + ' von ' + all + ' erledigt · noch ' + sumCount(open) + ' hier');
     var order = routeOrder(run.key, all2.slice(), function (l) { return l.nr; });
-    $('#rChips').innerHTML = order.map(function (l) {
-      return '<button data-id="' + l.id + '" class="' + (l.done ? 'd' : '') + (l === cur ? ' c' : '') + '">' + esc(l.nr) + (l.count > 1 ? ' ×' + l.count : '') + '</button>';
+    var seenNr = {};
+    $('#rChips').innerHTML = order.filter(function (l) { var n = String(l.nr).toLowerCase(); if (seenNr[n]) return false; seenNr[n] = 1; return true; }).map(function (l) {
+      var g = groupOf(run.key, l.nr), allDone = g.every(function (x) { return x.done; }), cnt = sumCount(g);
+      return '<button data-id="' + l.id + '" class="' + (allDone ? 'd' : '') + (String(l.nr).toLowerCase() === String(cur.nr).toLowerCase() ? ' c' : '') + '">' + esc(l.nr) + (cnt > 1 ? ' ×' + cnt : '') + (g.some(function (x) { return catOf(x) === 'paket'; }) ? ' 📦' : '') + '</button>';
     }).join('');
   }
-  function mutate(l, fn) { run.hist.push({ id: l.id, done: l.done, later: l.later }); if (run.hist.length > 100) run.hist.shift(); fn(l); save(); render(); renderRun(); }
+  function mutate(l, fn) { mutateMany([l], fn); }
+  function mutateMany(list, fn) {     // ein Schritt für alle Sendungen einer Hausnummer (für Rückgängig)
+    run.hist.push({ many: list.map(function (l) { return { id: l.id, done: l.done, later: l.later }; }) }); if (run.hist.length > 100) run.hist.shift();
+    list.forEach(fn); save(); render(); renderRun();
+  }
+  function groupOf(k, nr) { var n = String(nr).toLowerCase(); return lettersOf(k).filter(function (x) { return String(x.nr).toLowerCase() === n; }); }
+  function openNrs(k) {        // offene Hausnummern in Laufreihenfolge, je Nummer einmal
+    var seen = {}, out = [];
+    openOf(k).forEach(function (l) { var n = String(l.nr).toLowerCase(); if (!seen[n]) { seen[n] = 1; out.push(l.nr); } });
+    return out;
+  }
   function runDone() {
     if (Date.now() - run.last < 250) return; run.last = Date.now();
     if (!run.key) return; var cur = openOf(run.key)[0]; if (!cur) return;
-    var k = run.key; mutate(cur, function (l) { l.done = true; l.later = 0; });
+    var k = run.key; mutateMany(groupOf(k, cur.nr).filter(function (l) { return !l.done; }), function (l) { l.done = true; l.later = 0; });
     beep(true);
     if (!openOf(k).length) {
       var nk = (run.prev && run.prev !== k && openOf(run.prev).length) ? run.prev : nextKeyWithOpen(k);
@@ -1128,18 +1170,19 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     var st = rst(run.key); st.rev = !st.rev; save(); renderRun(); toast(st.rev ? 'Straße umgekehrt' : 'Normale Richtung');
   });
   $('#rLater').onclick = function () {
-    if (!run.key) return; var open = openOf(run.key); if (open.length < 2) { toast('Das ist der letzte offene Brief in dieser Straße.'); return; }
-    mutate(open[0], function (l) { l.later = Date.now(); });
+    if (!run.key) return; var nrs = openNrs(run.key); if (nrs.length < 2) { toast('Das ist die letzte offene Hausnummer in dieser Straße.'); return; }
+    var t = Date.now(); mutateMany(groupOf(run.key, nrs[0]).filter(function (l) { return !l.done; }), function (l) { l.later = t; });
   };
   $('#rUndo').onclick = function () {
     var h = run.hist.pop(); if (!h) { toast('Nichts zum Zurücknehmen.'); return; }
-    var l = S.letters.filter(function (x) { return x.id === h.id; })[0]; if (!l) return;
-    l.done = h.done; l.later = h.later; run.key = l.key; save(); render(); renderRun();
+    (h.many || [h]).forEach(function (e) { var l = S.letters.filter(function (x) { return x.id === e.id; })[0]; if (l) { l.done = e.done; l.later = e.later; run.key = l.key; } });
+    save(); render(); renderRun();
   };
   $('#rChips').addEventListener('click', function (e) {
     var bt = e.target.closest('button'); if (!bt) return;
     var l = S.letters.filter(function (x) { return x.id === bt.dataset.id; })[0]; if (!l) return;
-    mutate(l, function (x) { x.done = !x.done; x.later = 0; });
+    var g = groupOf(l.key, l.nr), to = !g.every(function (x) { return x.done; });
+    mutateMany(g, function (x) { x.done = to; x.later = 0; });
   });
   $('#rStreets').onclick = function () {
     var keys = blockKeys();
@@ -1196,8 +1239,8 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   function markNrs(k, ops) {           // "zwölf erledigt": genannte Hausnummern abhaken
     var hit = [];
     ops.forEach(function (o) {
-      var l = lettersOf(k).filter(function (x) { return String(x.nr).toLowerCase() === String(o.nr).toLowerCase() && !x.done; })[0];
-      if (l) { mutate(l, function (x) { x.done = true; x.later = 0; }); hit.push(l.nr); }
+      var g = groupOf(k, o.nr).filter(function (x) { return !x.done; });
+      if (g.length) { mutateMany(g, function (x) { x.done = true; x.later = 0; }); hit.push(g[0].nr); }
     });
     if (hit.length) { beep(true); runSay(hit.join(', ') + ' erledigt'); if (!openOf(k).length) { run.key = k; run.last = 0; var nk = (run.prev && openOf(run.prev).length) ? run.prev : nextKeyWithOpen(k); var back = nk === run.prev; run.prev = null; if (nk) { run.key = nk; renderRun(); runSay((back ? 'Straße fertig. Zurück zur ' : 'Straße fertig. Weiter: ') + S.blocks[nk].name); } } }
     else { runSay('Nummer ' + ops.map(function (o) { return o.nr; }).join(', ') + ' ist hier nicht offen'); beep(false); }
@@ -1219,6 +1262,14 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     if (document.visibilityState === 'visible' && run.on) { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { run.wl = w; }).catch(function () {}); } catch (e) {} }
   });
 
+  /* ---------- Kategorie wählen ---------- */
+  function renderCats() { Array.prototype.forEach.call(document.querySelectorAll('#vCats button'), function (b) { b.classList.toggle('on', b.dataset.c === S.cat); }); }
+  $('#vCats').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.cat = b.dataset.c; renderCats(); save();
+    vSay('Jetzt: ' + CATN[S.cat][1], curName() ? 'Straße: ' + curName() : 'Straße und Nummer sagen');
+  });
+
   /* ---------- Sprachassistent ---------- */
   var V = { rec: null, on: false, undo: [], pendNew: null, done: {}, timers: {}, last: 0, fix: null };
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1231,10 +1282,10 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     sel.value = S.cur && S.blocks[S.cur] ? S.cur : '';
   }
   $('#vStreet').onchange = function () { S.cur = this.value || null; save(); };
-  function addVoice(street, nr, count) {
+  function addVoice(street, nr, count, cat) {
     var out = 0;
     for (var i = 0; i < count; i++) {
-      var ex = findLetter({ street: street, nr: nr }), r = ex ? bump(ex) : addLetter({ street: street, nr: nr });
+      var ex = findLetter({ street: street, nr: nr, cat: cat }), r = ex ? bump(ex) : addLetter({ street: street, nr: nr, cat: cat });
       if (!r) break;
       V.undo.push({ id: r.letter.id, bumped: !!ex }); out++;
     }
@@ -1277,14 +1328,15 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
       if (!street) { vSay('Erst die Straße sagen', 'z. B. „Lindenallee 9“ oder oben die Straße wählen'); beep(false); break; }
       setCur(street);
       var known = nrsFor(street), nl = String(op.nr).toLowerCase();      // vor dem Eintragen merken, welche Nummern es schon gibt
-      var n = addVoice(street, op.nr, op.count);
-      if (n) done.push(S.blocks[P.norm(street)].name + ' ' + op.nr + (op.count > 1 ? ' ×' + op.count : ''));
+      var oc = op.cat || S.cat;
+      var n = addVoice(street, op.nr, op.count, oc);
+      if (n) done.push(S.blocks[P.norm(street)].name + ' ' + op.nr + (op.count > 1 ? ' ×' + op.count : '') + (oc !== 'brief' ? ' ' + CATN[oc][0] : ''));
       if (n && known.length && known.indexOf(nl) < 0) {       // Nummer gibt es in dieser Straße nicht, eine ähnliche aber schon?
-        var nn = nearNr(nl, known); if (nn) fixOffer = { street: S.blocks[P.norm(street)].name, from: op.nr, to: nn, n: n };
+        var nn = nearNr(nl, known); if (nn) fixOffer = { street: S.blocks[P.norm(street)].name, from: op.nr, to: nn, n: n, cat: oc };
       }
     }
     if (done.length) {
-      vSay(done.join(', ') + ' ✓', 'Block ' + S.blocks[S.cur].n + ' · „zurück“ nimmt den letzten weg');
+      vSay((S.cat !== 'brief' ? CATN[S.cat][0] + ': ' : '') + done.join(', ') + ' ✓', 'Block ' + S.blocks[S.cur].n + ' · „zurück“ nimmt den letzten weg');
       beep(true); speak('Block ' + S.blocks[S.cur].n + ', ' + r.ops[r.ops.length - 1].nr);
     }
     if (fixOffer) { V.fix = fixOffer; $('#vFixBt').textContent = fixOffer.from + ' gibt es in ' + fixOffer.street + ' bisher nicht. Meinst du ' + fixOffer.to + '?'; $('#vFix').style.display = 'block'; }
@@ -1299,7 +1351,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   $('#vFixBt').onclick = function () {
     var f = V.fix; if (!f) return;
     for (var i = 0; i < f.n; i++) vUndoSilent();
-    addVoice(f.street, f.to, f.n);
+    addVoice(f.street, f.to, f.n, f.cat);
     $('#vFix').style.display = 'none'; V.fix = null; save();
     vSay(f.street + ' ' + f.to + ' ✓ (statt ' + f.from + ')', ''); beep(true);
   };
@@ -1314,7 +1366,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
     blockFor(name, true); setCur(name); save(); render();
     var ops = p.ops.map(function (o) { return { street: name, raw: null, nr: o.nr, count: o.count }; });
     $('#vNew').style.display = 'none'; V.pendNew = null;
-    if (ops.length) applyText('', ops); else vSay('Straße angelegt: ' + name, 'Jetzt die Hausnummern sagen');
+    if (ops.length) applyText('', ops.map(function (o, i) { if (p.ops[i] && p.ops[i].cat) o.cat = p.ops[i].cat; return o; })); else vSay('Straße angelegt: ' + name, 'Jetzt die Hausnummern sagen');
   };
   function sendText() { var v = $('#vText').value.trim(); if (!v) return; applyText(v); $('#vText').value = ''; }
   $('#vSend').onclick = sendText;
@@ -1508,7 +1560,7 @@ html[data-theme=dark] #rChips button.d{background:#143526;color:#9fe0b8;border-c
   }
 
   /* ---------- Start ---------- */
-  load().then(function () { if (!S.route || !S.nrs) migrate(); applyTheme(); render(); renderStreetSel(); tick(); if (curName()) vSay('Bereit', 'Straße: ' + curName()); });
+  load().then(function () { if (!S.route || !S.nrs) migrate(); applyTheme(); renderCats(); render(); renderStreetSel(); tick(); if (curName()) vSay('Bereit', 'Straße: ' + curName()); });
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) warn('Neue Version bereit. Hier tippen zum Neuladen. Deine Daten bleiben erhalten.', true); });
